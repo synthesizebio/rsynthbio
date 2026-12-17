@@ -1,6 +1,7 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
 ^\.cursor$
+^AGENTS\.md$
 .github/*
 ^CRAN-SUBMISSION$
 cran-comments.md
