@@ -390,6 +390,10 @@ test_that("per_model_env_var builds the model-specific variable name", {
     rsynthbio:::per_model_env_var("gem-1-sc_reference-conditioning"),
     "SYNTHESIZE_API_BASE_URL__GEM_1_SC"
   )
+  expect_equal(
+    rsynthbio:::per_model_env_var("gem-1-bulk_condition-on-sample-ids"),
+    "SYNTHESIZE_API_BASE_URL__GEM_1_BULK"
+  )
 })
 
 test_that("resolve_api_base_url routes per-model without per-call URLs", {
