@@ -131,8 +131,12 @@ These rules come from real bugs and drift in this package.
 
 ## Do not
 
-- Commit generated or scratch output: plots, `.Rcheck/`, `*.tar.gz`, caches.
+- Commit scratch or build output: plots, `.Rcheck/`, `*.tar.gz`, caches.
+  Generated documentation is the exception: `man/`, `NAMESPACE` and
+  `docs-external/` must be regenerated and committed with the change.
 - Delete or skip a failing test to make CI pass.
 - Silence warnings with `suppressWarnings()` or check notes with
   `.Rbuildignore` without saying why in the PR.
-- Leave the PR template checklist unchecked or deleted.
+- Delete the PR template checklist or leave items silently unchecked. Check
+  what you did, and mark items that do not apply as "N/A" with a short
+  reason.
