@@ -166,3 +166,29 @@ test_that("transform_baseline_output correctly assigns sample IDs", {
   expect_equal(length(result$metadata$sample_id), 10)
 })
 
+
+test_that("transformers return exactly one sample_id column", {
+  with_server_id <- list(
+    outputs = list(
+      counts = list(c(1, 2), c(3, 4)),
+      metadata = data.frame(sample_id = c("a", "b"), tissue = c("x", "y"))
+    ),
+    gene_order = c("g1", "g2")
+  )
+  result <- rsynthbio:::transform_baseline_output(with_server_id)
+  expect_equal(sum(colnames(result$metadata) == "sample_id"), 1)
+  expect_false("sample_id.1" %in% colnames(result$metadata))
+  expect_equal(result$metadata$sample_id, c("a", "b"))
+
+  metadata_response <- list(
+    outputs = list(
+      metadata = data.frame(tissue = c("x", "y")),
+      decoder_sample = data.frame(counts = I(list(c(1, 2), c(3, 4))))
+    ),
+    gene_order = c("g1", "g2")
+  )
+  result <- rsynthbio:::transform_metadata_output(metadata_response)
+  expect_equal(colnames(result$metadata)[1], "sample_id")
+  expect_equal(result$metadata$sample_id, c("sample_1", "sample_2"))
+  expect_equal(result$metadata$tissue, c("x", "y"))
+})

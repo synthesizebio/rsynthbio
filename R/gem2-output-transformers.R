@@ -68,8 +68,7 @@ transform_gem2_output <- function(content, operation) {
   rows <- gem2_output_rows(content$outputs)
   metadata <- gem2_output_frame(rows,
     if (operation == "predict-metadata") "predicted_metadata" else "metadata")
-  metadata <- data.frame(sample_id = paste0("sample_", seq_along(rows)), metadata,
-    check.names = FALSE)
+  metadata <- add_sample_id(metadata, length(rows))
   result <- list(metadata = metadata, latents = gem2_output_frame(rows, "latents", TRUE))
   if (operation == "predict-metadata") {
     result$classifier_probs <- gem2_output_frame(rows, "classifier_probabilities", TRUE)

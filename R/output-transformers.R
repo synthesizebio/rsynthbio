@@ -1,3 +1,24 @@
+#' Add a sample_id column to model metadata (internal)
+#'
+#' Every transformer returns metadata with exactly one `sample_id` column. If
+#' the server already sent one, it is kept as is; otherwise ids of the form
+#' `sample_1`, `sample_2`, ... are prepended.
+#'
+#' @param metadata A data.frame of per-sample metadata, or NULL.
+#' @param n_samples The number of samples in the response.
+#' @return A data.frame whose first column is `sample_id`.
+#' @noRd
+add_sample_id <- function(metadata, n_samples) {
+  if (is.data.frame(metadata) && "sample_id" %in% colnames(metadata)) {
+    return(metadata)
+  }
+  sample_id <- paste0("sample_", seq_len(n_samples))
+  if (!is.data.frame(metadata) || ncol(metadata) == 0) {
+    return(data.frame(sample_id = sample_id))
+  }
+  data.frame(sample_id = sample_id, metadata, check.names = FALSE)
+}
+
 #' Transform Standard Model Output (Internal)
 #'
 #' @description Extracts and combines gene expression data from a standard API response
@@ -30,10 +51,7 @@ transform_baseline_output <- function(final_json) {
   metadata <- final_json$outputs$metadata
 
   # Add sample identifiers to match the expression data
-  metadata <- data.frame(
-    sample_id = paste0("sample_", seq_len(nrow(metadata))),
-    metadata
-  )
+  metadata <- add_sample_id(metadata, nrow(expression))
 
   # if latents - add those too
   if ("latents" %in% names(final_json$outputs)) {
@@ -101,6 +119,9 @@ transform_metadata_output <- function(final_json) {
   if (!is.null(gene_order)) {
     colnames(expression) <- gene_order
   }
+
+  n_samples <- if (is.data.frame(metadata)) nrow(metadata) else nrow(expression)
+  metadata <- add_sample_id(metadata, n_samples)
 
   return(list(
     metadata = metadata,

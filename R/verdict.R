@@ -215,7 +215,13 @@ verdict_client <- function(api_key = Sys.getenv("VERDICT_API_KEY"),
 
 }
 
+#' Generate a random version-4 UUID for an idempotency key (internal)
+#'
+#' Uses `uuid::UUIDgenerate()`, which draws from the system's random source,
+#' so the key does not depend on `set.seed()` and does not advance the
+#' caller's random-number stream.
+#' @return A character scalar UUID.
+#' @noRd
 .verdict_random_key <- function() {
-  hex <- function(n) paste(sample(c(0:9, letters[1:6]), n, replace = TRUE), collapse = "")
-  paste(hex(8), hex(4), paste0("4", hex(3)), paste0(sample(c("8", "9", "a", "b"), 1L), hex(3)), hex(12), sep = "-")
+  uuid::UUIDgenerate(use.time = FALSE)
 }
