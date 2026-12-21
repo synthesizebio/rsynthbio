@@ -1,4 +1,4 @@
-# rsynthbio (development version)
+# rsynthbio 4.4.0
 
 - Every API request now goes through one internal helper, so all endpoints
   handle headers, timeouts and errors the same way.
