@@ -1,4 +1,4 @@
-# rsynthbio 4.3.1
+# rsynthbio (development version)
 
 - VERDICT idempotency keys are now real random UUIDs from `uuid`. Before,
   they came from R's random-number generator, so `set.seed()` made every run
