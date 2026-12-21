@@ -33,13 +33,26 @@ jobs:
         with:
           extra-packages: any::rcmdcheck, any::roxygen2, any::devtools
           
-      - name: Update version
+      # Inputs reach the shell only through env vars, never ${{ }} in run:,
+      # so a crafted version or note cannot run commands.
+      - name: Validate version
+        env:
+          VERSION: ${{ github.event.inputs.version }}
         run: |
-          sed -i "s/Version: [0-9]*\.[0-9]*\.[0-9]*/Version: ${{ github.event.inputs.version }}/" DESCRIPTION
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::version must look like 1.2.3"
+            exit 1
+          fi
+
+      - name: Update version
+        env:
+          VERSION: ${{ github.event.inputs.version }}
+        run: |
+          sed -i "s/^Version: .*/Version: ${VERSION}/" DESCRIPTION
           git config --local user.email "actions@github.com"
           git config --local user.name "GitHub Actions"
           git add DESCRIPTION
-          git commit -m "Bump version to ${{ github.event.inputs.version }}"
+          git commit -m "Bump version to ${VERSION}"
           git push
           
       - name: Document
@@ -58,16 +71,18 @@ jobs:
         run: |
           mkdir -p build
           Rscript -e 'pkg <- devtools::build(path = "build")'
-          echo "PACKAGE_PATH=$(ls build/*.tar.gz)" >> $GITHUB_ENV
+          echo "PACKAGE_PATH=$(ls build/*.tar.gz)" >> "$GITHUB_ENV"
           
       - name: Check package
         run: |
           Rscript -e 'rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "warning", check_dir = "check", path = Sys.getenv("PACKAGE_PATH"))'
           
       - name: Prepare for CRAN submission
+        env:
+          NOTES: ${{ github.event.inputs.notes }}
         run: |
           Rscript -e 'usethis::use_cran_comments()'
-          echo "${{ github.event.inputs.notes }}" > cran-comments.md
+          printf '%s\n' "$NOTES" > cran-comments.md
           
       - name: Submit to CRAN
         env:
@@ -84,8 +99,10 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ github.event.inputs.version }}
+          NOTES: ${{ github.event.inputs.notes }}
         run: |
-          gh release create "v${{ github.event.inputs.version }}" \
-            "${{ env.PACKAGE_PATH }}" \
-            --title "Release v${{ github.event.inputs.version }}" \
-            --notes "${{ github.event.inputs.notes }}"
+          gh release create "v${VERSION}" \
+            "$PACKAGE_PATH" \
+            --title "Release v${VERSION}" \
+            --notes "$NOTES"

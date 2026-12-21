@@ -13,6 +13,8 @@ on:
       - ".github/workflows/deploy-docs-redirect.yml"
   workflow_dispatch:
 
+permissions: {}
+
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -24,6 +26,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Deploy redirect site to gh-pages
         uses: JamesIves/github-pages-deploy-action@ba1486788b0490a235422264426c45848eac35c6 # v4.4.1

@@ -3,7 +3,7 @@ This security section takes precedence over the rest of this file when review gu
 
 Review focus:
 - Flag API keys, tokens, passwords, or real secrets committed to R code, tests, docs, examples, `.Renviron`, `.env` files, or logs.
-- Flag dependency changes that bypass `renv` when it is in use, omit `renv.lock`, `.Rprofile`, or `renv/settings.json` when those files are touched, or add unnecessary package surface in `DESCRIPTION`.
+- Flag dependency changes that add unnecessary package surface in `DESCRIPTION`. This repo is a CRAN package and does not use `renv`; do not flag missing `renv` files.
 - Flag GitHub Actions that use third-party actions by tag instead of full commit SHA, omit explicit `permissions:`, use long-lived cloud credentials, or use unsafe `pull_request_target` patterns.
 - Flag Docker or release automation that passes secrets through `ARG`, installs dependencies without a reviewed lockfile where applicable, or runs runtime containers as root.
 - Treat `DESCRIPTION`, renv files, release workflows, and examples that show authentication patterns as security-sensitive.
@@ -274,13 +274,7 @@ with_mock_api({ # This creates a mock API server
 VIII. Dependency Management
 DESCRIPTION File: List all package dependencies in the Imports: field of your DESCRIPTION file.
 
-renv: (Recommended) Use renv for reproducible package environments. This captures exact package versions, ensuring consistent builds across different machines.
-
-Run renv::init() to set up.
-
-Run renv::snapshot() to save locked dependencies.
-
-Run renv::restore() to install locked dependencies.
+renv: Not used here. rsynthbio is a CRAN package, so its dependencies are declared in DESCRIPTION and CRAN checks it against current package versions. Do not add renv files or flag their absence.
 
 IX. Contribution Guidelines
 New Branches: Create a new branch for each feature or bug fix.
