@@ -26,8 +26,9 @@ api_request <- function(method, url, context, body = NULL, auth = TRUE,
                         timeout_seconds = DEFAULT_TIMEOUT) {
   parse <- match.arg(parse)
   if (auth && !self_hosted && !has_synthesize_token()) {
-    stop("Please set your API key for Synthesize Bio using ",
-      "set_synthesize_token()",
+    stop("Please set your API key for Synthesize Bio: set the ",
+      "SYNTHESIZE_API_KEY environment variable or call ",
+      "set_synthesize_token().",
       call. = FALSE
     )
   }
@@ -86,12 +87,14 @@ send_request <- function(method, url, ...) {
   VERB(method, url, ...)
 }
 
-#' @title Escape a Model ID for a URL Path (Internal)
-#' @param model_id Character model ID.
-#' @return The model ID with reserved URL characters percent-encoded.
+#' @title Escape a Value for a URL Path or Query (Internal)
+#' @description Used for model IDs here and for VERDICT run IDs, model IDs
+#' and query values, so every client escapes the same way.
+#' @param value Character scalar, such as a model ID.
+#' @return The value with reserved URL characters percent-encoded.
 #' @noRd
-model_path <- function(model_id) {
-  utils::URLencode(model_id, reserved = TRUE)
+url_escape <- function(value) {
+  utils::URLencode(value, reserved = TRUE)
 }
 
 #' @title Raise an Error for a Failed HTTP Response (Internal)

@@ -203,7 +203,7 @@ arrow_raw_result <- function(table) {
 predict_query_self_hosted <- function(query, model_id, api_base_url, raw_response = FALSE) {
   require_arrow()
 
-  url <- paste0(api_base_url, "/api/models/", model_path(model_id), "/predict")
+  url <- paste0(api_base_url, "/api/models/", url_escape(model_id), "/predict")
   raw_bytes <- api_request("POST", url, "Self-hosted predict",
     body = query, self_hosted = TRUE, accept = ARROW_STREAM_CONTENT_TYPE,
     parse = "raw", timeout_seconds = SELF_HOSTED_TIMEOUT

@@ -9,7 +9,11 @@
 - Status-check errors name the model query ID, so a run can be recovered.
 - Model IDs are now escaped in request URLs.
 - Errors from fetching results now read "Download URL request failed ..."
-  instead of "Download URL fetch failed ...".
+  instead of "Download URL fetch failed ...", and network errors there read
+  "Download URL request failed due to a network issue ..." instead of
+  "Failed to fetch download URL due to a network issue ...".
+- The missing-API-key error now names both fixes: set
+  `SYNTHESIZE_API_KEY` or call `set_synthesize_token()`.
 
 # rsynthbio 4.3.0
 

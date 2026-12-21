@@ -68,7 +68,7 @@ get_example_query <- function(model_id, api_base_url = NULL, self_hosted = NULL)
   api_base_url <- resolve_api_base_url(api_base_url, model_id = model_id)
   self_hosted <- resolve_self_hosted(self_hosted)
   url <- paste0(
-    api_base_url, "/api/models/", model_path(model_id), "/example-query"
+    api_base_url, "/api/models/", url_escape(model_id), "/example-query"
   )
   return(make_api_request(url, "Get example query", self_hosted = self_hosted))
 }
@@ -81,7 +81,7 @@ get_example_query <- function(model_id, api_base_url = NULL, self_hosted = NULL)
 #' @return The model query ID
 #' @noRd
 start_model_query <- function(api_base_url, model_id, query) {
-  url <- paste0(api_base_url, "/api/models/", model_path(model_id), "/predict")
+  url <- paste0(api_base_url, "/api/models/", url_escape(model_id), "/predict")
   parsed_content <- api_request("POST", url, "Predict", body = query)
 
   if (!is.list(parsed_content) || is.null(parsed_content$modelQueryId)) {
