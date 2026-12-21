@@ -119,17 +119,22 @@ verdict_client <- function(api_key = Sys.getenv("VERDICT_API_KEY"),
     models = function() send("GET", "models"),
     example = function(model, operation = NULL) {
       path <- paste0("models/", url_escape(model), "/example-query")
-      if (!is.null(operation)) path <- paste0(path, "?operation=", url_escape(operation))
+      if (!is.null(operation)) {
+        path <- paste0(path, "?operation=", url_escape(operation))
+      }
       send("GET", path)
     },
     predict = function(model, operation, input, idempotency_key, release = NULL) {
       idempotency_key <- validate_key(idempotency_key)
       body <- list(operation = operation, input = input)
       if (!is.null(release)) body$release <- release
-      send("POST", paste0("models/", url_escape(model), "/predict"), body, idempotency_key)
+      send("POST", paste0("models/", url_escape(model), "/predict"), body,
+        idempotency_key)
     },
     run = run,
-    result = function(id) send("GET", paste0("runs/", url_escape(id), "/result")),
+    result = function(id) {
+      send("GET", paste0("runs/", url_escape(id), "/result"))
+    },
     workflows = function() send("GET", "workflows"),
     submit_workflow = function(input, idempotency_key) {
       idempotency_key <- validate_key(idempotency_key)
@@ -147,7 +152,10 @@ verdict_client <- function(api_key = Sys.getenv("VERDICT_API_KEY"),
         remaining <- deadline - proc.time()[["elapsed"]]
         if (remaining <= 0) expired()
         budget <- if (http_timeout > 0) min(http_timeout, remaining) else remaining
-        value <- tryCatch(send("GET", paste0("runs/", url_escape(id)), request_timeout = budget),
+        value <- tryCatch(
+          send("GET", paste0("runs/", url_escape(id)),
+            request_timeout = budget
+          ),
           error = function(error) {
             if (proc.time()[["elapsed"]] >= deadline ||
                 (budget == remaining && inherits(error, "curl_error_operation_timedout"))) expired()
