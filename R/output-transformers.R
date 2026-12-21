@@ -1,8 +1,9 @@
 #' Add a sample_id column to model metadata (internal)
 #'
-#' Every transformer returns metadata with exactly one `sample_id` column. If
-#' the server already sent one, it is kept as is; otherwise ids of the form
-#' `sample_1`, `sample_2`, ... are prepended.
+#' Every transformer returns metadata with exactly one `sample_id` column,
+#' first. If the server already sent one, its values are kept and the column
+#' is moved to the front; otherwise ids of the form `sample_1`, `sample_2`,
+#' ... are prepended.
 #'
 #' @param metadata A data.frame of per-sample metadata, or NULL.
 #' @param n_samples The number of samples in the response.
@@ -10,7 +11,8 @@
 #' @noRd
 add_sample_id <- function(metadata, n_samples) {
   if (is.data.frame(metadata) && "sample_id" %in% colnames(metadata)) {
-    return(metadata)
+    first <- c("sample_id", setdiff(colnames(metadata), "sample_id"))
+    return(metadata[, first, drop = FALSE])
   }
   sample_id <- paste0("sample_", seq_len(n_samples))
   if (!is.data.frame(metadata) || ncol(metadata) == 0) {

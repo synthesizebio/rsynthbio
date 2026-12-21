@@ -10,6 +10,9 @@
 - Results now have exactly one `sample_id` column for every model. Baseline
   results no longer duplicate a `sample_id` sent by the server (as
   `sample_id.1`), and GEM-1 metadata predictions now include one.
+  `sample_id` is always the first column. If your code read `sample_id.1`,
+  read `sample_id` instead; if it selected GEM-1 metadata-prediction columns
+  by position, select them by name.
 
 # rsynthbio 4.3.0
 

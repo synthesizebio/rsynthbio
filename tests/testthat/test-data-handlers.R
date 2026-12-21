@@ -192,3 +192,17 @@ test_that("transformers return exactly one sample_id column", {
   expect_equal(result$metadata$sample_id, c("sample_1", "sample_2"))
   expect_equal(result$metadata$tissue, c("x", "y"))
 })
+
+test_that("a server-sent sample_id is moved to the first column", {
+  response <- list(
+    outputs = list(
+      counts = list(c(1, 2), c(3, 4)),
+      metadata = data.frame(tissue = c("x", "y"), sample_id = c("a", "b"))
+    ),
+    gene_order = c("g1", "g2")
+  )
+  result <- rsynthbio:::transform_baseline_output(response)
+  expect_equal(colnames(result$metadata), c("sample_id", "tissue"))
+  expect_equal(result$metadata$sample_id, c("a", "b"))
+  expect_equal(result$metadata$tissue, c("x", "y"))
+})
