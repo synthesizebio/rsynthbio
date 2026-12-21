@@ -10,8 +10,15 @@ args <- commandArgs(trailingOnly = TRUE)
 base <- if (length(args) > 0) args[[1]] else "origin/main"
 
 # system2() runs through the shell, so callers must shQuote() pathspecs.
+# A failed git command (for example a missing base ref) must stop the check:
+# otherwise an empty file list would report "no lints" and pass.
 git <- function(...) {
-  system2("git", c(...), stdout = TRUE)
+  out <- suppressWarnings(system2("git", c(...), stdout = TRUE))
+  status <- attr(out, "status")
+  if (!is.null(status) && status != 0) {
+    stop("git ", paste(c(...), collapse = " "), " failed", call. = FALSE)
+  }
+  out
 }
 
 files <- git(
