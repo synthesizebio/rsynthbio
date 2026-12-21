@@ -16,6 +16,11 @@
   "Failed to fetch download URL due to a network issue ...".
 - The missing-API-key error now names both fixes: set
   `SYNTHESIZE_API_KEY` or call `set_synthesize_token()`.
+- `keyring` moved from Imports to Suggests. It is only needed for
+  `set_synthesize_token(use_keyring = TRUE)` and the other keyring helpers,
+  which already ask you to install it when it is missing.
+- The package Description now covers VERDICT virtual trials and no longer
+  mentions microarray data.
 
 # rsynthbio 4.3.0
 

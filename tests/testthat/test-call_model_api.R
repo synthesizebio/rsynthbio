@@ -9,7 +9,7 @@ library(httr)
 
 test_that("predict_query mocked call success (bulk async)", {
   # Setup environment
-  original_api_key <- setup_test_environment("mock-api-key-for-test")
+  original_api_key <- setup_mock_api_key("mock-api-key-for-test")
   on.exit(restore_api_key(original_api_key))
 
   # Create mocks for successful query
@@ -73,7 +73,7 @@ test_that("predict_query mocked call success (bulk async)", {
 })
 
 test_that("predict_query new API structure handling (bulk)", {
-  original_api_key <- setup_test_environment()
+  original_api_key <- setup_mock_api_key()
   on.exit(restore_api_key(original_api_key))
 
   # Create large gene order
@@ -130,7 +130,7 @@ test_that("predict_query new API structure handling (bulk)", {
 # -----------------------------
 
 test_that("predict_query single-cell success (mocked)", {
-  original_api_key <- setup_test_environment("test-api-token")
+  original_api_key <- setup_mock_api_key("test-api-token")
   on.exit(restore_api_key(original_api_key))
 
   mocks <- create_success_mocks(
@@ -176,7 +176,7 @@ test_that("predict_query single-cell success (mocked)", {
 })
 
 test_that("predict_query single-cell failure (mocked)", {
-  original_api_key <- setup_test_environment("test-api-token")
+  original_api_key <- setup_mock_api_key("test-api-token")
   on.exit(restore_api_key(original_api_key))
 
   mocks <- create_failure_mocks(
@@ -210,7 +210,7 @@ test_that("predict_query single-cell failure (mocked)", {
 })
 
 test_that("predict_query single-cell timeout (mocked)", {
-  original_api_key <- setup_test_environment("test-api-token")
+  original_api_key <- setup_mock_api_key("test-api-token")
   on.exit(restore_api_key(original_api_key))
 
   mocks <- create_timeout_mocks(query_id = "abc123")
@@ -250,7 +250,7 @@ test_that("predict_query single-cell timeout (mocked)", {
 # -----------------------------
 
 test_that("list_models mock test", {
-  original_api_key <- setup_test_environment()
+  original_api_key <- setup_mock_api_key()
   on.exit(restore_api_key(original_api_key))
 
   # Stub make_api_request to return mock data
@@ -267,7 +267,7 @@ test_that("list_models mock test", {
 })
 
 test_that("get_example_query mock test", {
-  original_api_key <- setup_test_environment()
+  original_api_key <- setup_mock_api_key()
   on.exit(restore_api_key(original_api_key))
 
   # Stub make_api_request to return mock data
