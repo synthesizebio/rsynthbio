@@ -5,7 +5,7 @@ mock_validation_response <- function(body, status = 422L) {
 }
 
 test_that("production validation is readable and lossless through predict_query", {
-  original <- setup_test_environment()
+  original <- setup_mock_api_key()
   on.exit(restore_api_key(original))
   body <- paste(readLines(test_path("fixtures", "gem2-validation.json")), collapse = "\n")
   payload <- jsonlite::fromJSON(body, simplifyVector = FALSE)

@@ -49,3 +49,6 @@ rsconnect/
 /.quarto/
 /doc/
 /Meta/
+
+# Plots written by tests that draw without an open device
+tests/testthat/Rplots.pdf
