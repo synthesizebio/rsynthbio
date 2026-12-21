@@ -1,3 +1,16 @@
+# rsynthbio (development version)
+
+- Every API request now goes through one internal helper, so all endpoints
+  handle headers, timeouts and errors the same way.
+- HTTP errors now have class `synthesize_api_error` and carry `status_code`
+  and `response_body`. Validation errors (400 and 422) from `list_models()`,
+  `get_example_query()` and the status endpoint are now shown readably, as
+  they already were for predictions.
+- Status-check errors name the model query ID, so a run can be recovered.
+- Model IDs are now escaped in request URLs.
+- Errors from fetching results now read "Download URL request failed ..."
+  instead of "Download URL fetch failed ...".
+
 # rsynthbio 4.3.0
 
 - New `verdict_client()` for Synthesize Bio's VERDICT service: run single

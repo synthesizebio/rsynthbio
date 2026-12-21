@@ -10,8 +10,8 @@ test_that("production validation is readable and lossless through predict_query"
   body <- paste(readLines(test_path("fixtures", "gem2-validation.json")), collapse = "\n")
   payload <- jsonlite::fromJSON(body, simplifyVector = FALSE)
   post <- mockery::mock(mock_validation_response(body))
-  # Stub the nested POST through the public function to cover error propagation.
-  mockery::stub(predict_query, "POST", post, depth = 2)
+  # Mock the network call under the public function to cover propagation.
+  local_mocked_bindings(send_request = post)
   poll <- mockery::mock(stop("Unexpected polling"))
   mockery::stub(predict_query, "poll_model_query", poll)
   error <- tryCatch(predict_query(list(inputs = list()), model_id = "gem-2-sc"),

@@ -237,9 +237,9 @@ test_that("predict_query_self_hosted parses a baseline stream without an API key
   )
 
   fn <- rsynthbio:::predict_query_self_hosted
-  stub(fn, "POST", structure(list(status_code = 200), class = "response"))
-  stub(fn, "status_code", function(x) 200)
-  stub(fn, "content", function(x, as) raw_bytes)
+  local_mocked_bindings(
+    send_request = function(...) fake_response(200, raw_bytes)
+  )
 
   result <- fn(
     query = list(inputs = list()),
@@ -263,9 +263,9 @@ test_that("predict_query_self_hosted returns the raw Arrow table when requested"
   )
 
   fn <- rsynthbio:::predict_query_self_hosted
-  stub(fn, "POST", structure(list(status_code = 200), class = "response"))
-  stub(fn, "status_code", function(x) 200)
-  stub(fn, "content", function(x, as) raw_bytes)
+  local_mocked_bindings(
+    send_request = function(...) fake_response(200, raw_bytes)
+  )
 
   result <- fn(
     query = list(inputs = list()),
@@ -283,9 +283,9 @@ test_that("predict_query_self_hosted raises on HTTP errors", {
   skip_if_not_installed("arrow")
 
   fn <- rsynthbio:::predict_query_self_hosted
-  stub(fn, "POST", structure(list(status_code = 500), class = "response"))
-  stub(fn, "status_code", function(x) 500)
-  stub(fn, "content", function(x, ...) "Internal Server Error")
+  local_mocked_bindings(
+    send_request = function(...) fake_response(500, "Internal Server Error")
+  )
 
   expect_error(
     fn(
@@ -325,9 +325,9 @@ test_that("make_api_request does not require a token in self_hosted mode", {
   })
 
   fn <- rsynthbio:::make_api_request
-  stub(fn, "GET", structure(list(status_code = 200), class = "response"))
-  stub(fn, "status_code", function(x) 200)
-  stub(fn, "content", function(x, type) '{"ok":true}')
+  local_mocked_bindings(
+    send_request = function(...) fake_response(200, '{"ok":true}')
+  )
 
   result <- fn("https://host/api/models", "List models", self_hosted = TRUE)
   expect_true(result$ok)
