@@ -1,3 +1,11 @@
+# rsynthbio (development version)
+
+- `keyring` moved from Imports to Suggests. It is only needed for
+  `set_synthesize_token(use_keyring = TRUE)` and the other keyring helpers,
+  which already ask you to install it when it is missing.
+- The package Description now covers VERDICT virtual trials and no longer
+  mentions microarray data.
+
 # rsynthbio 4.3.0
 
 - New `verdict_client()` for Synthesize Bio's VERDICT service: run single

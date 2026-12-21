@@ -398,7 +398,7 @@ make_api_request <- function(url, context_msg, self_hosted = FALSE) {
 #'         (`metadata`, `expression`, and `latents`; plus `classifier_probs` for
 #'         metadata-prediction models) with `model_version` and `request_type`
 #'         attached as attributes.
-#' @importFrom httr POST GET add_headers content http_status status_code timeout
+#' @importFrom httr POST GET add_headers content status_code timeout
 #' @importFrom jsonlite toJSON fromJSON
 #' @importFrom utils modifyList
 #' @examples

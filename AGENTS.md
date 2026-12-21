@@ -18,8 +18,7 @@ devtools::test()
 devtools::check(args = "--as-cran")
 ```
 
-Then check that `git status` shows no stray files. Running the tests rewrites
-`tests/testthat/Rplots.pdf`, so do not stage it.
+Then check that `git status` shows no stray files.
 
 ## Scope and size
 
@@ -115,8 +114,11 @@ These rules come from real bugs and drift in this package.
 
 ## Versions and releases
 
-- A user-facing change bumps `Version` in `DESCRIPTION` and adds a
-  `NEWS.md` entry in the same PR.
+- A user-facing change adds a `NEWS.md` entry in the same PR, under the
+  `# rsynthbio (development version)` heading at the top (add the heading if
+  it is missing). Do not bump `Version` in `DESCRIPTION`: `main` matches the
+  latest CRAN release, and the version is bumped once, when a release is
+  cut, which also renames that heading.
 - Do not change release workflows, `cran-comments.md` or `CRAN-SUBMISSION`
   unless the task is the release itself. A human merges those PRs.
 - See `.github/RELEASE_PROCESS.md`.
