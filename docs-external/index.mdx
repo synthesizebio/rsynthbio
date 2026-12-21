@@ -34,7 +34,8 @@ If you'd prefer 1-click dataset generation and analysis, try the [web platform](
 ```r
 library(rsynthbio)
 
-# use_keyring = TRUE needs install.packages("keyring")
+# use_keyring = TRUE needs the optional keyring package, installed once:
+# install.packages("keyring")
 set_synthesize_token(use_keyring = TRUE)
 
 query <- get_example_query(model_id = "gem-1-bulk")$example_query

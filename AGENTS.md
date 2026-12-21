@@ -18,8 +18,7 @@ devtools::test()
 devtools::check(args = "--as-cran")
 ```
 
-Then check that `git status` shows no stray files. Running the tests rewrites
-`tests/testthat/Rplots.pdf`, so do not stage it.
+Then check that `git status` shows no stray files.
 
 ## Scope and size
 

@@ -17,9 +17,9 @@ Before using the Synthesize Bio API, you need to set up your API token. The pack
 # The token will not be visible in the console
 set_synthesize_token()
 
-# You can also store the token in your system keyring for persistence
-# across R sessions. This needs the optional keyring package.
-install.packages("keyring")
+# You can also store the token in your system keyring, so it persists
+# across R sessions. This needs the optional keyring package, installed
+# once: install.packages("keyring")
 set_synthesize_token(use_keyring = TRUE)
 ```
 
