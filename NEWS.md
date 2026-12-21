@@ -1,5 +1,21 @@
-# rsynthbio (development version)
+# rsynthbio 4.4.0
 
+- Every API request now goes through one internal helper, so all endpoints
+  handle headers, timeouts and errors the same way.
+- HTTP errors now have class `synthesize_api_error` and carry `status_code`
+  and `response_body`. Validation errors (400 and 422) from `list_models()`,
+  `get_example_query()` and the status endpoint are now shown readably, as
+  they already were for predictions.
+- Status-check errors name the model query ID, so a run can be recovered,
+  and carry it as `model_query_id`, including for validation errors.
+- Model IDs are now escaped in request URLs, and "." or ".." as an ID
+  is refused, since escaping would leave it free to change the endpoint.
+- Errors from fetching results now read "Download URL request failed ..."
+  instead of "Download URL fetch failed ...", and network errors there read
+  "Download URL request failed due to a network issue ..." instead of
+  "Failed to fetch download URL due to a network issue ...".
+- The missing-API-key error now names both fixes: set
+  `SYNTHESIZE_API_KEY` or call `set_synthesize_token()`.
 - `keyring` moved from Imports to Suggests. It is only needed for
   `set_synthesize_token(use_keyring = TRUE)` and the other keyring helpers,
   which already ask you to install it when it is missing.

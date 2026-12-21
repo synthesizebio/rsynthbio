@@ -163,3 +163,23 @@ test_that("polling caps HTTP requests and retains run IDs on deadline expiry", {
   expect_error(shorter$wait("saved-id", timeout = 10), class = "curl_error_operation_timedout")
   expect_identical(tail(budgets, 1), 1000)
 })
+
+test_that("VERDICT dot-segment errors name the kind of ID", {
+  # Like httr::VERB(), read the URL before sending: R evaluates arguments
+  # lazily, so a mock that ignored it would never build the path.
+  sent <- 0
+  verb <- function(verb, url, ...) {
+    force(url)
+    sent <<- sent + 1
+    stop("network should not be reached")
+  }
+  mockery::stub(verdict_client, "httr::VERB", verb)
+  client <- verdict_client("key")
+
+  expect_error(client$run(".."), "not a valid run ID. Use the run ID")
+  expect_error(client$result("."), "not a valid run ID")
+  expect_error(
+    client$example(".."), "not a valid VERDICT model ID. .*client\\$models"
+  )
+  expect_equal(sent, 0)
+})

@@ -23,8 +23,6 @@
 #'   self_hosted = TRUE
 #' )
 #' }
-#' @importFrom httr GET add_headers content status_code timeout
-#' @importFrom jsonlite fromJSON
 #' @export
 list_models <- function(api_base_url = NULL, self_hosted = NULL) {
   api_base_url <- resolve_api_base_url(api_base_url)
@@ -65,54 +63,14 @@ list_models <- function(api_base_url = NULL, self_hosted = NULL) {
 #'   self_hosted = TRUE
 #' )$example_query
 #' }
-#' @importFrom httr GET add_headers content status_code timeout
-#' @importFrom jsonlite fromJSON
 #' @export
 get_example_query <- function(model_id, api_base_url = NULL, self_hosted = NULL) {
   api_base_url <- resolve_api_base_url(api_base_url, model_id = model_id)
   self_hosted <- resolve_self_hosted(self_hosted)
-  url <- paste0(api_base_url, "/api/models/", model_id, "/example-query")
+  url <- paste0(
+    api_base_url, "/api/models/", url_escape(model_id), "/example-query"
+  )
   return(make_api_request(url, "Get example query", self_hosted = self_hosted))
-}
-
-# Retain validation details on an error condition while presenting corrections.
-# Other HTTP errors keep their existing message and condition behavior.
-stop_api_error <- function(response, context_msg) {
-  status <- status_code(response)
-  body <- content(response, "text", encoding = "UTF-8")
-  message <- paste0(context_msg, " request failed with status ", status, ": ", body)
-  if (!(status %in% c(400L, 422L))) {
-    stop(message)
-  }
-
-  payload <- tryCatch(
-    fromJSON(body, simplifyVector = FALSE),
-    error = function(e) NULL
-  )
-  errors <- if (is.list(payload)) payload[["errors"]] else NULL
-  scalar_text <- function(x) is.character(x) && length(x) == 1L && !is.na(x)
-  valid_issue <- function(x) {
-    is.list(x) && scalar_text(x[["path"]]) && scalar_text(x[["message"]]) &&
-      nzchar(trimws(x[["message"]]))
-  }
-  if (is.list(errors) && is.null(names(errors)) && length(errors) > 0L &&
-      all(vapply(errors, valid_issue, logical(1)))) {
-    summary <- payload[["error"]]
-    if (!scalar_text(summary) || !nzchar(trimws(summary))) {
-      summary <- "Invalid request"
-    }
-    lines <- vapply(errors, function(issue) {
-      path <- if (nzchar(issue$path)) issue$path else "(request)"
-      paste0("- ", path, ": ", issue$message)
-    }, character(1))
-    message <- paste(c(paste0(summary, " (", status, "):"), lines), collapse = "\n")
-  }
-  condition <- structure(
-    list(message = message, call = NULL, status_code = status,
-         response_body = body, response_json = payload),
-    class = c("synthesize_validation_error", "simpleError", "error", "condition")
-  )
-  stop(condition)
 }
 
 #' @title Start Model Query
@@ -121,44 +79,10 @@ stop_api_error <- function(response, context_msg) {
 #' @param model_id The model ID for the specific model
 #' @param query The query list
 #' @return The model query ID
-#' @importFrom httr POST add_headers content status_code timeout
-#' @importFrom jsonlite toJSON fromJSON
 #' @noRd
 start_model_query <- function(api_base_url, model_id, query) {
-  url <- paste0(api_base_url, "/api/models/", model_id, "/predict")
-  query_json <- toJSON(query, auto_unbox = TRUE)
-
-  response <- tryCatch(
-    {
-      POST(
-        url = url,
-        add_headers(
-          Accept = "application/json",
-          Authorization = paste("Bearer", Sys.getenv("SYNTHESIZE_API_KEY")),
-          `Content-Type` = "application/json"
-        ),
-        body = query_json,
-        encode = "json",
-        timeout(DEFAULT_TIMEOUT)
-      )
-    },
-    error = function(e) {
-      stop(paste0("Predict request failed due to a network issue: ", e$message))
-    }
-  )
-
-  if (status_code(response) >= 400) {
-    stop_api_error(response, "Predict")
-  }
-
-  parsed_content <- tryCatch(
-    {
-      fromJSON(content(response, "text"), simplifyDataFrame = TRUE)
-    },
-    error = function(e) {
-      stop(paste0("Failed to decode JSON from predict response: ", e$message))
-    }
-  )
+  url <- paste0(api_base_url, "/api/models/", url_escape(model_id), "/predict")
+  parsed_content <- api_request("POST", url, "Predict", body = query)
 
   if (!is.list(parsed_content) || is.null(parsed_content$modelQueryId)) {
     stop(paste0(
@@ -171,51 +95,27 @@ start_model_query <- function(api_base_url, model_id, query) {
 }
 
 #' @title Poll Model Query
-#' @description Internal function to poll the status endpoint until ready/failed or timeout
+#' @description Internal function to poll the status endpoint until
+#' ready/failed or timeout
 #' @param api_base_url The base URL for the API
 #' @param model_query_id The model query ID to poll
 #' @param poll_interval Seconds between polling attempts
 #' @param timeout_seconds Maximum total seconds to wait
 #' @return A list with status and payload
-#' @importFrom httr GET add_headers content status_code timeout
-#' @importFrom jsonlite fromJSON
 #' @noRd
-poll_model_query <- function(api_base_url, model_query_id, poll_interval, timeout_seconds) {
+poll_model_query <- function(api_base_url, model_query_id, poll_interval,
+                             timeout_seconds) {
   start_time <- Sys.time()
-  status_url <- paste0(api_base_url, "/api/model-queries/", model_query_id, "/status")
+  status_url <- paste0(
+    api_base_url, "/api/model-queries/", model_query_id, "/status"
+  )
+  # Name the query in errors so the user can recover the run later.
+  context <- paste0("Status (model query ", model_query_id, ")")
   last_payload <- list()
 
   while (TRUE) {
-    response <- tryCatch(
-      {
-        GET(
-          url = status_url,
-          add_headers(
-            Accept = "application/json",
-            Authorization = paste("Bearer", Sys.getenv("SYNTHESIZE_API_KEY"))
-          ),
-          timeout(DEFAULT_TIMEOUT)
-        )
-      },
-      error = function(e) {
-        stop(paste0("Status request failed due to a network issue: ", e$message))
-      }
-    )
-
-    if (status_code(response) >= 400) {
-      stop(paste0(
-        "Status request failed with status ",
-        status_code(response), ": ", content(response, "text")
-      ))
-    }
-
-    payload <- tryCatch(
-      {
-        fromJSON(content(response, "text"), simplifyDataFrame = TRUE)
-      },
-      error = function(e) {
-        stop(paste0("Failed to decode JSON from status response: ", e$message))
-      }
+    payload <- api_request("GET", status_url, context,
+      model_query_id = model_query_id
     )
 
     if (!is.list(payload) || is.null(payload$status)) {
@@ -242,61 +142,14 @@ poll_model_query <- function(api_base_url, model_query_id, poll_interval, timeou
 }
 
 #' @title Get JSON from URL
-#' @description Internal function to fetch JSON from a URL
+#' @description Internal function to fetch JSON from a signed download URL.
+#' No `Authorization` header is sent, because the URL carries its own
+#' credentials.
 #' @param url The URL to fetch from
 #' @return The parsed JSON content
-#' @importFrom httr GET content status_code timeout
-#' @importFrom jsonlite fromJSON
 #' @noRd
 get_json <- function(url) {
-  response <- tryCatch(
-    {
-      GET(url, timeout(DEFAULT_TIMEOUT))
-    },
-    error = function(e) {
-      stop(paste0("Failed to fetch download URL due to a network issue: ", e$message))
-    }
-  )
-
-  if (status_code(response) >= 400) {
-    stop(paste0(
-      "Download URL fetch failed with status ",
-      status_code(response), ": ", content(response, "text")
-    ))
-  }
-
-  parsed_content <- tryCatch(
-    {
-      fromJSON(
-        content(response, "text", encoding = "UTF-8"),
-        simplifyDataFrame = TRUE
-      )
-    },
-    error = function(e) {
-      stop(paste0("Failed to decode JSON from download URL response: ", e$message))
-    }
-  )
-
-  return(parsed_content)
-}
-
-#' @title Build Headers for a JSON API Request (Internal)
-#' @description Always requests JSON. Attaches an `Authorization` header when an
-#' API key is configured. In `self_hosted` mode the header is omitted when no key
-#' is set, so the client works against containers with authentication disabled.
-#' @param self_hosted Logical; when TRUE, allow requests without a key.
-#' @return An httr `request` object produced by [httr::add_headers()].
-#' @importFrom httr add_headers
-#' @noRd
-build_auth_headers <- function(self_hosted = FALSE) {
-  api_key <- Sys.getenv("SYNTHESIZE_API_KEY")
-  if (self_hosted && !nzchar(api_key)) {
-    return(add_headers(Accept = "application/json"))
-  }
-  add_headers(
-    Accept = "application/json",
-    Authorization = paste("Bearer", api_key)
-  )
+  api_request("GET", url, "Download URL", auth = FALSE)
 }
 
 #' @title Make Authenticated API Request
@@ -306,44 +159,9 @@ build_auth_headers <- function(self_hosted = FALSE) {
 #' @param self_hosted Logical; when TRUE, do not require an API key (used for
 #'        self-hosted containers running with authentication disabled).
 #' @return The parsed JSON content
-#' @importFrom httr GET add_headers content status_code timeout
-#' @importFrom jsonlite fromJSON
 #' @noRd
 make_api_request <- function(url, context_msg, self_hosted = FALSE) {
-  if (!self_hosted && !has_synthesize_token()) {
-    stop("Please set your API key for Synthesize Bio using set_synthesize_token()")
-  }
-
-  response <- tryCatch(
-    {
-      GET(
-        url = url,
-        build_auth_headers(self_hosted = self_hosted),
-        timeout(DEFAULT_TIMEOUT)
-      )
-    },
-    error = function(e) {
-      stop(paste0(context_msg, " request failed due to a network issue: ", e$message))
-    }
-  )
-
-  if (status_code(response) >= 400) {
-    stop(paste0(
-      context_msg, " request failed with status ",
-      status_code(response), ": ", content(response, "text")
-    ))
-  }
-
-  parsed_content <- tryCatch(
-    {
-      fromJSON(content(response, "text"), simplifyDataFrame = TRUE)
-    },
-    error = function(e) {
-      stop(paste0("Failed to decode JSON from ", tolower(context_msg), " response: ", e$message))
-    }
-  )
-
-  return(parsed_content)
+  api_request("GET", url, context_msg, self_hosted = self_hosted)
 }
 
 
@@ -398,8 +216,6 @@ make_api_request <- function(url, context_msg, self_hosted = FALSE) {
 #'         (`metadata`, `expression`, and `latents`; plus `classifier_probs` for
 #'         metadata-prediction models) with `model_version` and `request_type`
 #'         attached as attributes.
-#' @importFrom httr POST GET add_headers content status_code timeout
-#' @importFrom jsonlite toJSON fromJSON
 #' @importFrom utils modifyList
 #' @examples
 #' # Set your API key (in practice, use a more secure method)
@@ -484,10 +300,6 @@ predict_query <- function(query,
       api_base_url = api_base_url,
       raw_response = raw_response
     ))
-  }
-
-  if (!has_synthesize_token()) {
-    stop("Please set your API key for Synthesize Bio using set_synthesize_token()")
   }
 
   # Start async query
