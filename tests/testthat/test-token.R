@@ -1,46 +1,9 @@
 library(mockery)
 
-# Mock for environment variables
-mock_env <- function(expr, envvar, value) {
-  old <- Sys.getenv(envvar, unset = NA)
-  Sys.setenv(!!envvar := value)
-  on.exit(if (is.na(old)) Sys.unsetenv(envvar) else Sys.setenv(!!envvar := old))
-  force(expr)
-}
-
 # Mock for getPass
 mock_getpass <- function() {
   "mock-token-12345"
 }
-
-# Setup mock for keyring package
-mock_keyring <- list(
-  stored_keys = list(),
-  key_set_with_value = function(service, username, password) {
-    mock_keyring$stored_keys[[paste0(service, ":", username)]] <- password
-    invisible(TRUE)
-  },
-  key_get = function(service, username) {
-    key <- mock_keyring$stored_keys[[paste0(service, ":", username)]]
-    if (is.null(key)) stop("Key not found")
-    return(key)
-  },
-  key_delete = function(service, username) {
-    mock_keyring$stored_keys[[paste0(service, ":", username)]] <- NULL
-    invisible(TRUE)
-  },
-  key_list = function(service) {
-    keys <- names(mock_keyring$stored_keys)
-    keys <- keys[grepl(paste0("^", service, ":"), keys)]
-    if (length(keys) == 0) {
-      return(data.frame(service = character(0), username = character(0)))
-    }
-    usernames <- sub(paste0("^", service, ":"), "", keys)
-    return(data.frame(service = rep(service, length(usernames)),
-                      username = usernames,
-                      stringsAsFactors = FALSE))
-  }
-)
 
 test_that("set_synthesize_token stores token in environment", {
   # Save original to restore after test
