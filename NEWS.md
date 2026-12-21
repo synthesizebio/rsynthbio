@@ -7,7 +7,8 @@
   `get_example_query()` and the status endpoint are now shown readably, as
   they already were for predictions.
 - Status-check errors name the model query ID, so a run can be recovered.
-- Model IDs are now escaped in request URLs.
+- Model IDs are now escaped in request URLs, and "." or ".." as an ID
+  is refused, since escaping would leave it free to change the endpoint.
 - Errors from fetching results now read "Download URL request failed ..."
   instead of "Download URL fetch failed ...", and network errors there read
   "Download URL request failed due to a network issue ..." instead of

@@ -76,6 +76,23 @@ test_that("model IDs are escaped in request URLs", {
   )
 })
 
+test_that("dot-segment IDs are refused before any request is sent", {
+  original <- setup_mock_api_key()
+  on.exit(restore_api_key(original))
+  verb <- mockery::mock(fake_response(200, "{}"))
+  local_mocked_bindings(send_request = verb)
+
+  expect_error(url_escape("."), "not a valid ID")
+  expect_error(url_escape(".."), "not a valid ID")
+  expect_error(
+    get_example_query("..", api_base_url = "https://api"), "not a valid ID"
+  )
+  mockery::expect_called(verb, 0)
+
+  expect_equal(url_escape("..", path_segment = FALSE), "..")
+  expect_equal(url_escape("..."), "...")
+})
+
 test_that("every endpoint raises synthesize_api_error with the response", {
   original <- setup_mock_api_key()
   on.exit(restore_api_key(original))

@@ -120,7 +120,9 @@ verdict_client <- function(api_key = Sys.getenv("VERDICT_API_KEY"),
     example = function(model, operation = NULL) {
       path <- paste0("models/", url_escape(model), "/example-query")
       if (!is.null(operation)) {
-        path <- paste0(path, "?operation=", url_escape(operation))
+        path <- paste0(
+          path, "?operation=", url_escape(operation, path_segment = FALSE)
+        )
       }
       send("GET", path)
     },

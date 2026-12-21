@@ -91,9 +91,19 @@ send_request <- function(method, url, ...) {
 #' @description Used for model IDs here and for VERDICT run IDs, model IDs
 #' and query values, so every client escapes the same way.
 #' @param value Character scalar, such as a model ID.
+#' @param path_segment Logical; TRUE (the default) when `value` becomes one
+#'   segment of a URL path. Then "." and ".." are refused: escaping leaves
+#'   dots alone, so they would still move the request to another endpoint
+#'   ("/api/models/../predict" is "/api/predict"). Use FALSE for query values.
 #' @return The value with reserved URL characters percent-encoded.
 #' @noRd
-url_escape <- function(value) {
+url_escape <- function(value, path_segment = TRUE) {
+  if (path_segment && value %in% c(".", "..")) {
+    stop("\"", value, "\" is not a valid ID. Use an ID such as a model ID ",
+      "from list_models().",
+      call. = FALSE
+    )
+  }
   utils::URLencode(value, reserved = TRUE)
 }
 
