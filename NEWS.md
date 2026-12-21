@@ -6,7 +6,8 @@
   and `response_body`. Validation errors (400 and 422) from `list_models()`,
   `get_example_query()` and the status endpoint are now shown readably, as
   they already were for predictions.
-- Status-check errors name the model query ID, so a run can be recovered.
+- Status-check errors name the model query ID, so a run can be recovered,
+  and carry it as `model_query_id`, including for validation errors.
 - Model IDs are now escaped in request URLs, and "." or ".." as an ID
   is refused, since escaping would leave it free to change the endpoint.
 - Errors from fetching results now read "Download URL request failed ..."
