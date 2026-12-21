@@ -34,7 +34,8 @@ changed <- list()
 file <- NULL
 for (line in diff) {
   if (startsWith(line, "+++ ")) {
-    path <- sub("^\\+\\+\\+ ", "", line)
+    # Git ends the header with a tab when the path contains a space.
+    path <- sub("\t$", "", sub("^\\+\\+\\+ ", "", line))
     file <- if (path == "/dev/null") NULL else sub("^b/", "", path)
     if (!is.null(file)) changed[[file]] <- integer(0)
   } else if (startsWith(line, "@@") && !is.null(file)) {
