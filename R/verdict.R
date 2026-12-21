@@ -54,6 +54,17 @@ verdict_client <- function(api_key = Sys.getenv("VERDICT_API_KEY"),
     stop("api_base_url must be an HTTPS origin without credentials", call. = FALSE)
   }
   base <- sub("/+$", "", api_base_url)
+  # Name the kind of ID in url_escape()'s error, and where to find one.
+  escape_model <- function(model) {
+    url_escape(model, what = "VERDICT model ID",
+      hint = "Use an ID from client$models()."
+    )
+  }
+  escape_run <- function(id) {
+    url_escape(id, what = "run ID",
+      hint = "Use the run ID that VERDICT returned."
+    )
+  }
   validate_key <- function(value) {
     if (!is.character(value) || length(value) != 1L || is.na(value) ||
         !nzchar(trimws(value)) || nchar(value) > 180L) {
@@ -88,7 +99,7 @@ verdict_client <- function(api_key = Sys.getenv("VERDICT_API_KEY"),
     }
     result
   }
-  run <- function(id) send("GET", paste0("runs/", url_escape(id)))
+  run <- function(id) send("GET", paste0("runs/", escape_run(id)))
   import_trial <- function(nct_id = NULL, document = NULL, timeout = 210) {
     if (is.null(nct_id) == is.null(document)) stop("Supply exactly one of nct_id or document", call. = FALSE)
     if (!is.numeric(timeout) || length(timeout) != 1L || !is.finite(timeout) || timeout <= 0)
@@ -118,7 +129,7 @@ verdict_client <- function(api_key = Sys.getenv("VERDICT_API_KEY"),
     import_trial = import_trial,
     models = function() send("GET", "models"),
     example = function(model, operation = NULL) {
-      path <- paste0("models/", url_escape(model), "/example-query")
+      path <- paste0("models/", escape_model(model), "/example-query")
       if (!is.null(operation)) {
         path <- paste0(
           path, "?operation=", url_escape(operation, path_segment = FALSE)
@@ -130,12 +141,12 @@ verdict_client <- function(api_key = Sys.getenv("VERDICT_API_KEY"),
       idempotency_key <- validate_key(idempotency_key)
       body <- list(operation = operation, input = input)
       if (!is.null(release)) body$release <- release
-      path <- paste0("models/", url_escape(model), "/predict")
+      path <- paste0("models/", escape_model(model), "/predict")
       send("POST", path, body, idempotency_key)
     },
     run = run,
     result = function(id) {
-      send("GET", paste0("runs/", url_escape(id), "/result"))
+      send("GET", paste0("runs/", escape_run(id), "/result"))
     },
     workflows = function() send("GET", "workflows"),
     submit_workflow = function(input, idempotency_key) {
@@ -154,7 +165,7 @@ verdict_client <- function(api_key = Sys.getenv("VERDICT_API_KEY"),
         remaining <- deadline - proc.time()[["elapsed"]]
         if (remaining <= 0) expired()
         budget <- if (http_timeout > 0) min(http_timeout, remaining) else remaining
-        run_path <- paste0("runs/", url_escape(id))
+        run_path <- paste0("runs/", escape_run(id))
         value <- tryCatch(send("GET", run_path, request_timeout = budget),
           error = function(error) {
             if (proc.time()[["elapsed"]] >= deadline ||

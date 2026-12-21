@@ -95,14 +95,14 @@ send_request <- function(method, url, ...) {
 #'   segment of a URL path. Then "." and ".." are refused: escaping leaves
 #'   dots alone, so they would still move the request to another endpoint
 #'   ("/api/models/../predict" is "/api/predict"). Use FALSE for query values.
+#' @param what What kind of ID `value` is, named in the error message.
+#' @param hint Where to find a valid one, added to the error message.
 #' @return The value with reserved URL characters percent-encoded.
 #' @noRd
-url_escape <- function(value, path_segment = TRUE) {
+url_escape <- function(value, path_segment = TRUE, what = "model ID",
+                       hint = "Use an ID from list_models().") {
   if (path_segment && value %in% c(".", "..")) {
-    stop("\"", value, "\" is not a valid ID. Use an ID such as a model ID ",
-      "from list_models().",
-      call. = FALSE
-    )
+    stop("\"", value, "\" is not a valid ", what, ". ", hint, call. = FALSE)
   }
   utils::URLencode(value, reserved = TRUE)
 }

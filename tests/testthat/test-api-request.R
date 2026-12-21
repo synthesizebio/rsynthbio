@@ -82,10 +82,11 @@ test_that("dot-segment IDs are refused before any request is sent", {
   verb <- mockery::mock(fake_response(200, "{}"))
   local_mocked_bindings(send_request = verb)
 
-  expect_error(url_escape("."), "not a valid ID")
-  expect_error(url_escape(".."), "not a valid ID")
+  expect_error(url_escape("."), "not a valid model ID")
+  expect_error(url_escape(".."), "not a valid model ID")
   expect_error(
-    get_example_query("..", api_base_url = "https://api"), "not a valid ID"
+    get_example_query("..", api_base_url = "https://api"),
+    "not a valid model ID"
   )
   mockery::expect_called(verb, 0)
 
