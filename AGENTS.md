@@ -18,6 +18,17 @@ devtools::test()
 devtools::check(args = "--as-cran")
 ```
 
+CI also runs the style and docs checks (`.github/workflows/lint.yaml`). Run
+them locally with:
+
+```sh
+Rscript scripts/lint_changed_lines.R origin/main  # lints in lines you changed
+Rscript scripts/check_docs.R  # exports need @return and @examples
+```
+
+Fix every lint in the lines you touch. Do not add names to
+`scripts/exports-without-docs.txt`; remove them as you document those exports.
+
 Then check that `git status` shows no stray files. Running the tests rewrites
 `tests/testthat/Rplots.pdf`, so do not stage it.
 

@@ -1,0 +1,61 @@
+name: Lint and docs
+
+# Style and documentation checks from AGENTS.md. Lints fail only in lines a
+# PR changes (scripts/lint_changed_lines.R), so older code does not block
+# PRs until it is cleaned up.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-docs:
+    runs-on: ubuntu-24.04
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: r-lib/actions/setup-r@6f6e5bc62fba3a704f74e7ad7ef7676c5c6a2590 # v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      # roxygen2 is pinned to DESCRIPTION's RoxygenNote. A newer roxygen2
+      # rewrites unrelated man pages, which would fail the docs check.
+      - uses: r-lib/actions/setup-r-dependencies@6f6e5bc62fba3a704f74e7ad7ef7676c5c6a2590 # v2
+        with:
+          extra-packages: any::lintr, roxygen2@7.3.3
+
+      - name: man/ and NAMESPACE match the roxygen comments
+        run: |
+          Rscript -e 'roxygen2::roxygenise()'
+          if [ -n "$(git status --porcelain -- man NAMESPACE)" ]; then
+            git status --porcelain -- man NAMESPACE
+            git diff -- man NAMESPACE
+            echo "::error::Run devtools::document() and commit man/ and NAMESPACE."
+            exit 1
+          fi
+
+      - name: Exported functions have @return and @examples
+        run: Rscript scripts/check_docs.R
+
+      - name: No lints in changed lines
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: Rscript scripts/lint_changed_lines.R "origin/${BASE_REF}"

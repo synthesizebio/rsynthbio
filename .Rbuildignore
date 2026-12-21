@@ -20,3 +20,4 @@ assets/*
 # Exclude local Git worktree metadata and scratch artifacts.
 ^\.git$
 ^\.sbio$
+^\.lintr$
