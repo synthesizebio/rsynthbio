@@ -18,8 +18,9 @@ devtools::test()
 devtools::check(args = "--as-cran")
 ```
 
-CI also runs the style and docs checks (`.github/workflows/lint.yaml`). Run
-them locally with:
+CI also runs the style and docs checks (`.github/workflows/lint.yaml`). They
+need lintr, at the version pinned in that workflow
+(`remotes::install_version("lintr", "3.2.0")`). Run them locally with:
 
 ```sh
 Rscript scripts/lint_changed_lines.R origin/main  # lints in lines you changed

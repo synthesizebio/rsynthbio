@@ -9,6 +9,8 @@
 # Exported constants (help pages with \docType{data}) have no return value
 # or examples to add.
 
+source("scripts/git-helpers.R")
+
 namespace <- readLines("NAMESPACE")
 exports <- sub(
   "^export\\((.*)\\)$", "\\1", grep("^export\\(", namespace, value = TRUE)
@@ -26,28 +28,13 @@ problems <- character()
 # The allowlist may only shrink. In a PR, compare it with the base branch's
 # copy so a PR cannot exempt its own new export. GITHUB_BASE_REF is set by
 # GitHub Actions on pull_request events; pass a ref as an argument locally.
-args <- commandArgs(trailingOnly = TRUE)
-base_ref <- Sys.getenv("GITHUB_BASE_REF")
-base <- if (length(args) > 0) {
-  args[[1]]
-} else if (nzchar(base_ref)) {
-  paste0("origin/", base_ref)
-} else {
-  NA_character_
-}
-git_ok <- function(args) {
-  out <- suppressWarnings(
-    system2("git", args, stdout = TRUE, stderr = FALSE)
-  )
-  status <- attr(out, "status")
-  list(ok = is.null(status) || status == 0, out = out)
-}
+base <- resolve_base_ref()
 if (!is.na(base)) {
-  if (!git_ok(c("rev-parse", "--verify", "--quiet", shQuote(base)))$ok) {
+  if (!git_run(c("rev-parse", "--verify", "--quiet", shQuote(base)))$ok) {
     stop("Base ref ", base, " not found; fetch it first", call. = FALSE)
   }
   # Before this file existed on the base branch there is nothing to compare.
-  at_base <- git_ok(c("show", shQuote(paste0(base, ":", allowlist))))
+  at_base <- git_run(c("show", shQuote(paste0(base, ":", allowlist))))
   base_names <- if (at_base$ok) read_names(at_base$out) else allowed
   added <- setdiff(allowed, base_names)
   if (length(added) > 0) {
@@ -85,7 +72,7 @@ for (name in setdiff(exports, allowed)) {
   }
 }
 
-stale <- intersect(allowed, setdiff(allowed, exports))
+stale <- setdiff(allowed, exports)
 if (length(stale) > 0) {
   problems <- c(problems, sprintf(
     "%s: listed in %s but not exported", stale, allowlist

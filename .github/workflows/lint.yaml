@@ -36,10 +36,12 @@ jobs:
           use-public-rspm: true
 
       # roxygen2 is pinned to DESCRIPTION's RoxygenNote. A newer roxygen2
-      # rewrites unrelated man pages, which would fail the docs check.
+      # rewrites unrelated man pages, which would fail the docs check. lintr
+      # is pinned so a new release cannot add linters that fail unchanged
+      # rules; bump it on purpose, in its own PR.
       - uses: r-lib/actions/setup-r-dependencies@6f6e5bc62fba3a704f74e7ad7ef7676c5c6a2590 # v2
         with:
-          extra-packages: any::lintr, roxygen2@7.3.3
+          extra-packages: lintr@3.2.0, roxygen2@7.3.3
 
       - name: man/ and NAMESPACE match the roxygen comments
         run: |

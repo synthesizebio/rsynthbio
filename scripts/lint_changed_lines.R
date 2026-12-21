@@ -6,29 +6,18 @@
 #
 # Usage: Rscript scripts/lint_changed_lines.R [base-ref]   (default origin/main)
 
-args <- commandArgs(trailingOnly = TRUE)
-base <- if (length(args) > 0) args[[1]] else "origin/main"
+source("scripts/git-helpers.R")
 
-# system2() runs through the shell, so callers must shQuote() pathspecs.
-# A failed git command (for example a missing base ref) must stop the check:
-# otherwise an empty file list would report "no lints" and pass.
-git <- function(...) {
-  out <- suppressWarnings(system2("git", c(...), stdout = TRUE))
-  status <- attr(out, "status")
-  if (!is.null(status) && status != 0) {
-    stop("git ", paste(c(...), collapse = " "), " failed", call. = FALSE)
-  }
-  out
-}
+base <- resolve_base_ref("origin/main")
 
 # One rename-aware diff gives both the files and their changed lines. A
 # renamed file keeps only its edited lines as changed, and quotepath=false
 # keeps non-ASCII paths readable instead of quoted octal escapes.
-diff <- git(
+diff <- git_or_stop(c(
   "-c", "core.quotepath=false", "diff", "-U0", "--find-renames",
   "--diff-filter=AMR", paste0(base, "...HEAD"),
   "--", shQuote(c("R/*.R", "tests/*.R", "vignettes/*.Rmd", "inst/*.R"))
-)
+))
 
 changed <- list()
 file <- NULL
