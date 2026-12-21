@@ -38,8 +38,11 @@ jobs:
       - name: Validate version
         env:
           VERSION: ${{ github.event.inputs.version }}
+        shell: bash
+        # [[ =~ ]] matches the whole value, so a version with an embedded
+        # newline fails (grep would accept it if any one line matched).
         run: |
-          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::version must look like 1.2.3"
             exit 1
           fi
