@@ -145,3 +145,42 @@ test_that("status errors name the model query so it can be recovered", {
     "Status \\(model query query-123\\) request failed with status 500"
   )
 })
+
+test_that("structured status errors keep the model query ID", {
+  original <- setup_mock_api_key()
+  on.exit(restore_api_key(original))
+  body <- paste0(
+    '{"error": "Invalid request", ',
+    '"errors": [{"path": "status", "message": "Unknown query."}]}'
+  )
+  local_mocked_bindings(
+    send_request = function(...) fake_response(422L, body)
+  )
+
+  error <- tryCatch(
+    rsynthbio:::poll_model_query(
+      "https://api", "query-123", poll_interval = 1, timeout_seconds = 1
+    ),
+    synthesize_validation_error = identity
+  )
+  expect_identical(error$model_query_id, "query-123")
+  expect_identical(
+    conditionMessage(error),
+    paste(
+      "Invalid request (422):", "- status: Unknown query.",
+      "Model query ID: query-123",
+      sep = "\n"
+    )
+  )
+
+  local_mocked_bindings(
+    send_request = function(...) fake_response(500, "boom")
+  )
+  error <- tryCatch(
+    rsynthbio:::poll_model_query(
+      "https://api", "query-123", poll_interval = 1, timeout_seconds = 1
+    ),
+    synthesize_api_error = identity
+  )
+  expect_identical(error$model_query_id, "query-123")
+})

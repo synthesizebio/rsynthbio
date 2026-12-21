@@ -114,7 +114,9 @@ poll_model_query <- function(api_base_url, model_query_id, poll_interval,
   last_payload <- list()
 
   while (TRUE) {
-    payload <- api_request("GET", status_url, context)
+    payload <- api_request("GET", status_url, context,
+      model_query_id = model_query_id
+    )
 
     if (!is.list(payload) || is.null(payload$status)) {
       stop(paste0(

@@ -16,6 +16,8 @@
 #' @param accept Value of the `Accept` header.
 #' @param parse "json" to return the parsed JSON body, "raw" for its bytes.
 #' @param timeout_seconds Request timeout in seconds.
+#' @param model_query_id Optional model query ID the request is about. HTTP
+#'   errors carry it, so the run can be recovered.
 #' @return The parsed JSON body, or a raw vector when `parse = "raw"`.
 #' @importFrom httr add_headers content status_code timeout
 #' @importFrom jsonlite fromJSON toJSON
@@ -23,7 +25,8 @@
 api_request <- function(method, url, context, body = NULL, auth = TRUE,
                         self_hosted = FALSE, accept = "application/json",
                         parse = c("json", "raw"),
-                        timeout_seconds = DEFAULT_TIMEOUT) {
+                        timeout_seconds = DEFAULT_TIMEOUT,
+                        model_query_id = NULL) {
   parse <- match.arg(parse)
   if (auth && !self_hosted && !has_synthesize_token()) {
     stop("Please set your API key for Synthesize Bio: set the ",
@@ -57,7 +60,7 @@ api_request <- function(method, url, context, body = NULL, auth = TRUE,
     }
   )
   if (status_code(response) >= 400) {
-    stop_api_error(response, context)
+    stop_api_error(response, context, model_query_id = model_query_id)
   }
   if (parse == "raw") {
     return(content(response, as = "raw"))
@@ -114,11 +117,14 @@ url_escape <- function(value, path_segment = TRUE, what = "model ID",
 #' structured `errors` list is shown as one readable line per problem.
 #' @param response An httr response with a status of 400 or more.
 #' @param context_msg Short name of the request, used in the message.
+#' @param model_query_id Optional model query ID. It is kept on the condition
+#'   as `model_query_id`, and named in the message even when a structured
+#'   validation message replaces the default one.
 #' @return Does not return; always raises an error.
 #' @importFrom httr content status_code
 #' @importFrom jsonlite fromJSON
 #' @noRd
-stop_api_error <- function(response, context_msg) {
+stop_api_error <- function(response, context_msg, model_query_id = NULL) {
   status <- status_code(response)
   body <- content(response, "text", encoding = "UTF-8")
   message <- paste0(
@@ -128,7 +134,7 @@ stop_api_error <- function(response, context_msg) {
   if (!(status %in% c(400L, 422L))) {
     stop(structure(
       list(message = message, call = NULL, status_code = status,
-           response_body = body),
+           response_body = body, model_query_id = model_query_id),
       class = class
     ))
   }
@@ -154,14 +160,18 @@ stop_api_error <- function(response, context_msg) {
       path <- if (nzchar(issue$path)) issue$path else "(request)"
       paste0("- ", path, ": ", issue$message)
     }, character(1))
+    query_line <- if (!is.null(model_query_id)) {
+      paste0("Model query ID: ", model_query_id)
+    }
     message <- paste(
-      c(paste0(summary, " (", status, "):"), lines),
+      c(paste0(summary, " (", status, "):"), lines, query_line),
       collapse = "\n"
     )
   }
   condition <- structure(
     list(message = message, call = NULL, status_code = status,
-         response_body = body, response_json = payload),
+         response_body = body, response_json = payload,
+         model_query_id = model_query_id),
     class = c("synthesize_validation_error", class)
   )
   stop(condition)
