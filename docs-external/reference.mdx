@@ -32,9 +32,24 @@ description: "Generated reference pages for exported rsynthbio functions and con
 - [`has_synthesize_token`](/rsynthbio/reference/has_synthesize_token) — Check if Synthesize Bio API Token is Set. Checks whether a Synthesize Bio API token is currently set in the
 - [`clear_synthesize_token`](/rsynthbio/reference/clear_synthesize_token) — Clear Synthesize Bio API Token. Clears the Synthesize Bio API token from the environment for the
 
+## VERDICT
+
+- [`verdict_client`](/rsynthbio/reference/verdict_client) — Connect to the VERDICT model and trial API. Returns methods for discovery, examples, asynchronous model and workflow
+- [`Trial`](/rsynthbio/reference/Trial) — Build, edit, review and run a VERDICT trial design. A `Trial` is an editable `verdict.clinical-design/v1` design: the
+- [`TrialSet`](/rsynthbio/reference/TrialSet) — Run trial variations together. A `TrialSet` holds named `Trial` variants, usually made with
+- [`Treatment`](/rsynthbio/reference/Treatment) — Trial design building blocks. `Treatment` is one component of an arm's regimen. Create one with
+- [`trial_from_list`](/rsynthbio/reference/trial_from_list) — Build a trial design from a list, a saved file or a Trial Import. `trial_from_list()` builds a `Trial` from a
+- [`trial_from_import`](/rsynthbio/reference/trial_from_list) — Build a trial design from a list, a saved file or a Trial Import. `trial_from_list()` builds a `Trial` from a
+- [`load_trial_design`](/rsynthbio/reference/trial_from_list) — Build a trial design from a list, a saved file or a Trial Import. `trial_from_list()` builds a `Trial` from a
+- [`load_trial`](/rsynthbio/reference/load_trial) — Load a trial input file without contacting the API. Load a trial input file without contacting the API
+- [`load_trial_result`](/rsynthbio/reference/load_trial_result) — Load a saved trial result offline. Load a saved trial result offline
+- [`trial_fields`](/rsynthbio/reference/trial_fields) — Editable trial design fields. Every editable field of a `Trial`: its path, type, allowed values
+- [`trial_vocabulary`](/rsynthbio/reference/trial_vocabulary) — Allowed values for trial design fields. Every enumerated value a VERDICT trial design (`verdict.clinical-design/v1`)
+
 ## Constants
 
 - [`API_BASE_URL`](/rsynthbio/reference/API_BASE_URL) — API Base URL. Base URL for the Synthesize Bio API
 - [`DEFAULT_TIMEOUT`](/rsynthbio/reference/DEFAULT_TIMEOUT) — Default Timeout. Default timeout (seconds) for outbound HTTP requests
 - [`DEFAULT_POLL_INTERVAL_SECONDS`](/rsynthbio/reference/DEFAULT_POLL_INTERVAL_SECONDS) — Default Poll Interval. Default polling interval (seconds) for async model queries
 - [`DEFAULT_POLL_TIMEOUT_SECONDS`](/rsynthbio/reference/DEFAULT_POLL_TIMEOUT_SECONDS) — Default Poll Timeout. Default maximum timeout (seconds) for async model queries
+- [`SELF_HOSTED_TIMEOUT`](/rsynthbio/reference/SELF_HOSTED_TIMEOUT) — Self-Hosted Timeout. Timeout (seconds) for synchronous self-hosted container

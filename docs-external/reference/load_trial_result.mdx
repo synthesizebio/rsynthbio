@@ -1,0 +1,32 @@
+---
+title: "load_trial_result"
+description: "Load a saved trial result offline."
+---
+
+
+Load a saved trial result offline
+
+## Usage
+
+```r
+load_trial_result(path, api_base_url = "https://verdict.synthesize.bio")
+```
+
+## Arguments
+
+- **`path`**: Path to a saved trial report JSON file.
+- **`api_base_url`**: VERDICT origin used only to construct the UI link.
+
+## Returns
+
+A verdict_trial_result with summary, biology, efficacy, safety, raw,
+  run_id, ui_url, headlines(), and save_json(path). Each analysis view has a
+  readable data frame in `$table`: efficacy has one row per comparison and
+  endpoint (probabilities, expected magnitude, hazard ratio); safety has one row
+  per serious adverse event with one column per arm; biology has one row per
+  tissue (by name) with one column per comparison. Missing predictions are NA.
+  Loading and displaying never run models.
+
+## Source
+
+Generated from [`R/verdict-trials.R`](https://github.com/synthesizebio/rsynthbio/blob/main/R/verdict-trials.R) and the package help files in `man/`.

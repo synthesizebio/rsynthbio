@@ -1,0 +1,30 @@
+---
+title: "Trial"
+description: "Build, edit, review and run a VERDICT trial design."
+---
+
+
+A `Trial` is an editable `verdict.clinical-design/v1` design: the
+same clinical-name contract the VERDICT form submits. Nothing contacts the
+API until `$review()` or `$run()`; every edit is checked offline
+against the contract vocabulary, matching values forgivingly ("phase 3",
+"double", "placebo") and raising a `trial_design_error` that lists the
+allowed values when nothing matches. Edits apply all-or-nothing.
+
+## Examples
+
+```r
+trial <- Trial$new("HCC phase 3")
+trial$population$set_disease("hepatocellular carcinoma")
+trial$edit(phase = "phase 3", allocation = "randomized", blinding = "open label", min_age = 18)
+trial$arms$add("Durvalumab", type = "experimental", treatments = "durvalumab")
+trial$arms$add("Sorafenib", type = "active comparator", treatments = "sorafenib")
+trial$endpoints$add("Overall survival", family = "overall_survival",
+  effect_measure = "hazard ratio", hypothesis = "superiority")
+trial
+by_sex <- trial$vary(sex = c("female", "male"))
+```
+
+## Source
+
+Generated from [`R/verdict-trial-design.R`](https://github.com/synthesizebio/rsynthbio/blob/main/R/verdict-trial-design.R) and the package help files in `man/`.

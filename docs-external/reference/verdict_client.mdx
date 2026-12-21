@@ -1,0 +1,39 @@
+---
+title: "verdict_client"
+description: "Connect to the VERDICT model and trial API."
+---
+
+
+Returns methods for discovery, examples, asynchronous model and workflow
+submission, polling and saved results. Scientific JSON is returned as lists;
+unavailable values and model provenance are preserved. Existing Platform
+functions and their defaults are unchanged. Create a key in VERDICT at
+https://verdict.synthesize.bio/app/api-keys.
+
+## Usage
+
+```r
+verdict_client(
+  api_key = Sys.getenv("VERDICT_API_KEY"),
+  api_base_url = Sys.getenv("VERDICT_API_BASE_URL", "https://verdict.synthesize.bio"),
+  timeout = 60
+)
+```
+
+## Arguments
+
+- **`api_key`**: VERDICT key, or the VERDICT_API_KEY environment variable.
+- **`api_base_url`**: HTTPS origin, or VERDICT_API_BASE_URL.
+- **`timeout`**: HTTP timeout in seconds.
+
+## Returns
+
+A list of methods: models(), example(model, operation),
+  predict(model, operation, input, idempotency_key, release), run(id),
+  result(id), workflows(), submit_workflow(input, idempotency_key),
+  and wait(id, timeout, interval). Supply a stable idempotency key when retrying
+  submissions. wait() returns terminal failures as well as successful runs.
+
+## Source
+
+Generated from [`R/verdict.R`](https://github.com/synthesizebio/rsynthbio/blob/main/R/verdict.R) and the package help files in `man/`.
