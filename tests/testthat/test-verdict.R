@@ -164,6 +164,23 @@ test_that("polling caps HTTP requests and retains run IDs on deadline expiry", {
   expect_identical(tail(budgets, 1), 1000)
 })
 
+test_that("generated idempotency keys ignore and preserve the random seed", {
+  set.seed(42)
+  first <- rsynthbio:::.verdict_random_key()
+  set.seed(42)
+  second <- rsynthbio:::.verdict_random_key()
+  expect_false(identical(first, second))
+  expect_match(
+    first,
+    "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+  )
+
+  set.seed(7)
+  before <- .Random.seed
+  rsynthbio:::.verdict_random_key()
+  expect_identical(.Random.seed, before)
+})
+
 test_that("VERDICT dot-segment errors name the kind of ID", {
   # Like httr::VERB(), read the URL before sending: R evaluates arguments
   # lazily, so a mock that ignored it would never build the path.

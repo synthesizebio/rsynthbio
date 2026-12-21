@@ -1,4 +1,4 @@
-# rsynthbio 4.4.0
+# rsynthbio (development version)
 
 - Every API request now goes through one internal helper, so all endpoints
   handle headers, timeouts and errors the same way.
@@ -21,6 +21,19 @@
   which already ask you to install it when it is missing.
 - The package Description now covers VERDICT virtual trials and no longer
   mentions microarray data.
+- VERDICT idempotency keys are now real random UUIDs from `uuid`. Before,
+  they came from R's random-number generator, so `set.seed()` made every run
+  reuse the same key, and making a key moved the user's random stream on.
+  Adds uuid to Imports.
+- `SYNTHESIZE_API_BASE_URL__<MODEL>` now also applies to the
+  `*_condition-on-sample-ids` model variants, as it does for the other
+  variants.
+- Results now have exactly one `sample_id` column for every model. Baseline
+  results no longer duplicate a `sample_id` sent by the server (as
+  `sample_id.1`), and GEM-1 metadata predictions now include one.
+  `sample_id` is always the first column. If your code read `sample_id.1`,
+  read `sample_id` instead; if it selected GEM-1 metadata-prediction columns
+  by position, select them by name.
 
 # rsynthbio 4.3.0
 
