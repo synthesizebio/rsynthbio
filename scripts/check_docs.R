@@ -2,9 +2,9 @@
 #
 # AGENTS.md requires @param, @return and @examples on every export. R CMD
 # check already fails on undocumented arguments, and the CI job checks man/
-# is up to date, so this covers @return and @examples. Exports that predate the rule
-# are listed in scripts/exports-without-docs.txt; remove a name from that list
-# once its help page is complete, and never add new ones: on a PR the list is
+# is up to date, so this covers @return and @examples. Exports that predate
+# the rule are listed in scripts/exports-without-docs.txt. Remove a name once
+# its help page is complete, and never add new ones: on a PR the list is
 # compared with the base branch and any added name fails the check.
 # Exported constants (help pages with \docType{data}) have no return value
 # or examples to add.

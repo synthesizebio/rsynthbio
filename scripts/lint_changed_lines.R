@@ -21,28 +21,44 @@ git <- function(...) {
   out
 }
 
-files <- git(
-  "diff", "--name-only", "--diff-filter=AMR", paste0(base, "...HEAD"),
+# One rename-aware diff gives both the files and their changed lines. A
+# renamed file keeps only its edited lines as changed, and quotepath=false
+# keeps non-ASCII paths readable instead of quoted octal escapes.
+diff <- git(
+  "-c", "core.quotepath=false", "diff", "-U0", "--find-renames",
+  "--diff-filter=AMR", paste0(base, "...HEAD"),
   "--", shQuote(c("R/*.R", "tests/*.R", "vignettes/*.Rmd", "inst/*.R"))
 )
-files <- files[file.exists(files)]
 
-changed_lines <- function(file) {
-  hunks <- grep(
-    "^@@", git("diff", "-U0", paste0(base, "...HEAD"), "--", shQuote(file)),
-    value = TRUE
-  )
-  ranges <- regmatches(hunks, regexpr("\\+[0-9]+(,[0-9]+)?", hunks))
-  unlist(lapply(sub("^\\+", "", ranges), function(range) {
-    parts <- as.integer(strsplit(range, ",", fixed = TRUE)[[1]])
+changed <- list()
+file <- NULL
+for (line in diff) {
+  if (startsWith(line, "+++ ")) {
+    path <- sub("^\\+\\+\\+ ", "", line)
+    file <- if (path == "/dev/null") NULL else sub("^b/", "", path)
+    if (!is.null(file)) changed[[file]] <- integer(0)
+  } else if (startsWith(line, "@@") && !is.null(file)) {
+    # "@@ -a,b +c,d @@": the new file's lines c to c + d - 1 changed.
+    range <- regmatches(line, regexpr("\\+[0-9]+(,[0-9]+)?", line))
+    parts <- as.integer(strsplit(substring(range, 2), ",", fixed = TRUE)[[1]])
     count <- if (length(parts) == 2) parts[[2]] else 1L
-    if (count == 0) integer(0) else seq(parts[[1]], length.out = count)
-  }))
+    if (count > 0) {
+      new_lines <- seq(parts[[1]], length.out = count)
+      changed[[file]] <- c(changed[[file]], new_lines)
+    }
+  }
+}
+
+files <- as.character(names(changed))
+missing <- files[!file.exists(files)]
+if (length(missing) > 0) {
+  stop("Changed files not found: ", paste(missing, collapse = ", "),
+    call. = FALSE)
 }
 
 found <- list()
 for (file in files) {
-  lines <- changed_lines(file)
+  lines <- changed[[file]]
   if (length(lines) == 0) next
   lints <- lintr::lint(file)
   keep <- vapply(lints, function(l) l$line_number %in% lines, logical(1))
