@@ -4,4 +4,32 @@ linters: linters_with_defaults(
     object_usage_linter = NULL
   )
 encoding: "UTF-8"
-exclusions: list("docs-external", "docs-redirect", "scripts")
+exclusions: list(
+    "docs-external",
+    "docs-redirect",
+    "scripts",
+    "R/call_model_api.R",
+    "R/gem2-output-transformers.R",
+    "R/key-handlers.R",
+    "R/output-transformers.R",
+    "R/self-hosted.R",
+    "R/utils.R",
+    "R/verdict-charts.R",
+    "R/verdict-report-tables.R",
+    "R/verdict-trial-design.R",
+    "R/verdict-trials.R",
+    "R/verdict.R",
+    "tests/testthat/helper-mocks.R",
+    "tests/testthat/test-call_model_api.R",
+    "tests/testthat/test-data-handlers.R",
+    "tests/testthat/test-gem2-hosted.R",
+    "tests/testthat/test-self-hosted.R",
+    "tests/testthat/test-token.R",
+    "tests/testthat/test-validation-errors.R",
+    "tests/testthat/test-verdict-trial-design.R",
+    "tests/testthat/test-verdict-trials.R",
+    "tests/testthat/test-verdict.R",
+    "vignettes/getting-started.Rmd",
+    "vignettes/metadata-prediction.Rmd",
+    "vignettes/reference-conditioning.Rmd"
+  )

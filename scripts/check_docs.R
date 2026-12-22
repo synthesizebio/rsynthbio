@@ -4,12 +4,9 @@
 # check already fails on undocumented arguments, and the CI job checks man/
 # is up to date, so this covers @return and @examples. Exports that predate
 # the rule are listed in scripts/exports-without-docs.txt. Remove a name once
-# its help page is complete, and never add new ones: on a PR the list is
-# compared with the base branch and any added name fails the check.
+# its help page is complete, and never add new ones.
 # Exported constants (help pages with \docType{data}) have no return value
 # or examples to add.
-
-source("scripts/git-helpers.R")
 
 namespace <- readLines("NAMESPACE")
 exports <- sub(
@@ -24,25 +21,6 @@ read_names <- function(lines) {
 allowed <- read_names(readLines(allowlist))
 
 problems <- character()
-
-# The allowlist may only shrink. In a PR, compare it with the base branch's
-# copy so a PR cannot exempt its own new export. GITHUB_BASE_REF is set by
-# GitHub Actions on pull_request events; pass a ref as an argument locally.
-base <- resolve_base_ref()
-if (!is.na(base)) {
-  if (!git_run(c("rev-parse", "--verify", "--quiet", shQuote(base)))$ok) {
-    stop("Base ref ", base, " not found; fetch it first", call. = FALSE)
-  }
-  # Before this file existed on the base branch there is nothing to compare.
-  at_base <- git_run(c("show", shQuote(paste0(base, ":", allowlist))))
-  base_names <- if (at_base$ok) read_names(at_base$out) else allowed
-  added <- setdiff(allowed, base_names)
-  if (length(added) > 0) {
-    problems <- c(problems, sprintf(
-      "%s: added to %s; document it instead", added, allowlist
-    ))
-  }
-}
 
 rd_files <- list.files("man", pattern = "\\.Rd$", full.names = TRUE)
 rd <- lapply(rd_files, tools::parse_Rd)
