@@ -1,0 +1,61 @@
+name: Lint and docs
+
+# Style and documentation checks from AGENTS.md. Files that had lints before
+# this check existed are excluded in .lintr until they are cleaned up.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-docs:
+    runs-on: ubuntu-24.04
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: r-lib/actions/setup-r@6f6e5bc62fba3a704f74e7ad7ef7676c5c6a2590 # v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      # roxygen2 is pinned to DESCRIPTION's RoxygenNote. A newer roxygen2
+      # rewrites unrelated man pages, which would fail the docs check. lintr
+      # is pinned so a new release cannot add linters that fail unchanged
+      # rules; bump it on purpose, in its own PR.
+      - uses: r-lib/actions/setup-r-dependencies@6f6e5bc62fba3a704f74e7ad7ef7676c5c6a2590 # v2
+        with:
+          extra-packages: lintr@3.2.0, roxygen2@7.3.3
+
+      - name: man/ and NAMESPACE match the roxygen comments
+        run: |
+          Rscript -e 'roxygen2::roxygenise()'
+          if [ -n "$(git status --porcelain -- man NAMESPACE)" ]; then
+            git status --porcelain -- man NAMESPACE
+            git diff -- man NAMESPACE
+            echo "::error::Run devtools::document() and commit man/ and NAMESPACE."
+            exit 1
+          fi
+
+      - name: Exported functions have @return and @examples
+        run: Rscript scripts/check_docs.R
+
+      - name: No lints
+        run: |
+          Rscript -e 'lints <- lintr::lint_package()' \
+            -e 'print(lints)' \
+            -e 'quit(status = as.integer(length(lints) > 0))'

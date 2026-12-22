@@ -18,6 +18,21 @@ devtools::test()
 devtools::check(args = "--as-cran")
 ```
 
+CI also runs the style and docs checks (`.github/workflows/lint.yaml`). They
+need lintr, at the version pinned in that workflow
+(`remotes::install_version("lintr", "3.2.0")`). Run them locally with:
+
+```sh
+Rscript -e 'lintr::lint_package()'  # must report no lints
+Rscript scripts/check_docs.R  # exports need @return and @examples
+```
+
+Files listed under `exclusions` in `.lintr` had lints before this check existed
+and are skipped. Still follow the style rules in the lines you touch there, and
+take a file off the list once it is clean. Do not add files to that list or
+names to `scripts/exports-without-docs.txt`; remove them as you document those
+exports.
+
 Then check that `git status` shows no stray files.
 
 ## Scope and size

@@ -1,0 +1,11 @@
+# Exports whose help pages predate the docs rule in AGENTS.md.
+# Remove a name once its page has @return and @examples. Never add names.
+Treatment
+Trial
+TrialSet
+load_trial
+load_trial_design
+load_trial_result
+trial_from_import
+trial_from_list
+verdict_client
