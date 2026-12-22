@@ -9,7 +9,7 @@ library(httr)
 
 test_that("predict_query mocked call success (bulk async)", {
   # Setup environment
-  original_api_key <- setup_test_environment("mock-api-key-for-test")
+  original_api_key <- setup_mock_api_key("mock-api-key-for-test")
   on.exit(restore_api_key(original_api_key))
 
   # Create mocks for successful query
@@ -73,7 +73,7 @@ test_that("predict_query mocked call success (bulk async)", {
 })
 
 test_that("predict_query new API structure handling (bulk)", {
-  original_api_key <- setup_test_environment()
+  original_api_key <- setup_mock_api_key()
   on.exit(restore_api_key(original_api_key))
 
   # Create large gene order
@@ -130,7 +130,7 @@ test_that("predict_query new API structure handling (bulk)", {
 # -----------------------------
 
 test_that("predict_query single-cell success (mocked)", {
-  original_api_key <- setup_test_environment("test-api-token")
+  original_api_key <- setup_mock_api_key("test-api-token")
   on.exit(restore_api_key(original_api_key))
 
   mocks <- create_success_mocks(
@@ -176,7 +176,7 @@ test_that("predict_query single-cell success (mocked)", {
 })
 
 test_that("predict_query single-cell failure (mocked)", {
-  original_api_key <- setup_test_environment("test-api-token")
+  original_api_key <- setup_mock_api_key("test-api-token")
   on.exit(restore_api_key(original_api_key))
 
   mocks <- create_failure_mocks(
@@ -210,7 +210,7 @@ test_that("predict_query single-cell failure (mocked)", {
 })
 
 test_that("predict_query single-cell timeout (mocked)", {
-  original_api_key <- setup_test_environment("test-api-token")
+  original_api_key <- setup_mock_api_key("test-api-token")
   on.exit(restore_api_key(original_api_key))
 
   mocks <- create_timeout_mocks(query_id = "abc123")
@@ -250,7 +250,7 @@ test_that("predict_query single-cell timeout (mocked)", {
 # -----------------------------
 
 test_that("list_models mock test", {
-  original_api_key <- setup_test_environment()
+  original_api_key <- setup_mock_api_key()
   on.exit(restore_api_key(original_api_key))
 
   # Stub make_api_request to return mock data
@@ -267,7 +267,7 @@ test_that("list_models mock test", {
 })
 
 test_that("get_example_query mock test", {
-  original_api_key <- setup_test_environment()
+  original_api_key <- setup_mock_api_key()
   on.exit(restore_api_key(original_api_key))
 
   # Stub make_api_request to return mock data
@@ -315,11 +315,7 @@ test_that("get_json successfully fetches and parses JSON", {
   )
 
   get_json_fn <- rsynthbio:::get_json
-  stub(get_json_fn, "GET", mock_response)
-  stub(get_json_fn, "status_code", function(x) 200)
-  stub(get_json_fn, "content", function(x, type, encoding) {
-    toJSON(test_data, auto_unbox = TRUE)
-  })
+  local_mocked_bindings(send_request = mock_response)
 
   result <- get_json_fn("https://example.com/data.json")
 
@@ -334,11 +330,11 @@ test_that("get_json handles network errors", {
   mock_get_error <- mock(stop("Connection timeout"), cycle = TRUE)
 
   get_json_fn <- rsynthbio:::get_json
-  stub(get_json_fn, "GET", mock_get_error)
+  local_mocked_bindings(send_request = mock_get_error)
 
   expect_error(
     get_json_fn("https://example.com/data.json"),
-    "Failed to fetch download URL due to a network issue.*Connection timeout"
+    "Download URL request failed due to a network issue.*Connection timeout"
   )
 })
 
@@ -356,13 +352,11 @@ test_that("get_json handles HTTP 404 errors", {
   )
 
   get_json_fn <- rsynthbio:::get_json
-  stub(get_json_fn, "GET", mock_response)
-  stub(get_json_fn, "status_code", function(x) 404)
-  stub(get_json_fn, "content", function(x, type) "Not Found")
+  local_mocked_bindings(send_request = mock_response)
 
   expect_error(
     get_json_fn("https://example.com/data.json"),
-    "Download URL fetch failed with status 404.*Not Found"
+    "Download URL request failed with status 404.*Not Found"
   )
 })
 
@@ -380,13 +374,11 @@ test_that("get_json handles HTTP 500 errors", {
   )
 
   get_json_fn <- rsynthbio:::get_json
-  stub(get_json_fn, "GET", mock_response)
-  stub(get_json_fn, "status_code", function(x) 500)
-  stub(get_json_fn, "content", function(x, type) "Internal Server Error")
+  local_mocked_bindings(send_request = mock_response)
 
   expect_error(
     get_json_fn("https://example.com/data.json"),
-    "Download URL fetch failed with status 500.*Internal Server Error"
+    "Download URL request failed with status 500.*Internal Server Error"
   )
 })
 
@@ -404,14 +396,11 @@ test_that("get_json handles JSON parsing errors", {
   )
 
   get_json_fn <- rsynthbio:::get_json
-  stub(get_json_fn, "GET", mock_response)
-  stub(get_json_fn, "status_code", function(x) 200)
-  stub(get_json_fn, "content", function(x, type, encoding) "invalid json content {{{")
-  stub(get_json_fn, "fromJSON", function(x, ...) stop("JSON parsing error"))
+  local_mocked_bindings(send_request = mock_response)
 
   expect_error(
     get_json_fn("https://example.com/data.json"),
-    "Failed to decode JSON from download URL response.*JSON parsing error"
+    "Failed to decode JSON from download URL response"
   )
 })
 
@@ -446,9 +435,7 @@ test_that("get_json preserves UTF-8 encoding", {
   )
 
   get_json_fn <- rsynthbio:::get_json
-  stub(get_json_fn, "GET", mock_response)
-  stub(get_json_fn, "status_code", function(x) 200)
-  stub(get_json_fn, "content", function(x, type, encoding) json_string)
+  local_mocked_bindings(send_request = mock_response)
 
   result <- get_json_fn("https://example.com/data.json")
 

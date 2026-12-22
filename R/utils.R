@@ -42,9 +42,14 @@ env_flag <- function(name, default = FALSE) {
   tolower(trimws(value)) %in% c("1", "true", "yes", "on")
 }
 
-# A model's variant slugs (reference-conditioning, predict-metadata) are served
-# by the same container as their base model, so they resolve to the same host.
-MODEL_ID_SUFFIXES <- c("_reference-conditioning", "_predict-metadata")
+# A model's variant slugs (reference-conditioning, predict-metadata,
+# condition-on-sample-ids) are served by the same container as their base
+# model, so they resolve to the same host.
+MODEL_ID_SUFFIXES <- c(
+  "_reference-conditioning",
+  "_predict-metadata",
+  "_condition-on-sample-ids"
+)
 
 #' @title Reduce a Model Slug to its Base Model (Internal)
 #' @description Strips the variant suffixes so all slugs backed by one container
