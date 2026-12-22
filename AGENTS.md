@@ -30,8 +30,7 @@ Rscript scripts/check_docs.R  # exports need @return and @examples
 Fix every lint in the lines you touch. Do not add names to
 `scripts/exports-without-docs.txt`; remove them as you document those exports.
 
-Then check that `git status` shows no stray files. Running the tests rewrites
-`tests/testthat/Rplots.pdf`, so do not stage it.
+Then check that `git status` shows no stray files.
 
 ## Scope and size
 
@@ -76,10 +75,12 @@ Then check that `git status` shows no stray files. Running the tests rewrites
 
 These rules come from real bugs and drift in this package.
 
-- **HTTP:** reuse the existing request and error helpers in
-  `R/call_model_api.R` (`make_api_request()`, `build_auth_headers()`,
-  `stop_api_error()`). Do not add another copy of the request, status check
-  and JSON parsing. Every request needs a timeout.
+- **HTTP:** send every request through `api_request()` in
+  `R/api-request.R`, which builds headers, applies the timeout and raises
+  `stop_api_error()`. Escape IDs in URLs with `url_escape()`. Do not add
+  another copy of the request, status check and JSON parsing. Every request
+  needs a timeout. (VERDICT's `send()` in `verdict_client()` is the one
+  remaining exception, to be moved onto `api_request()`.)
 - **Configuration:** read environment variables when a function runs, through
   `resolve_api_base_url()`, `resolve_self_hosted()` and `env_flag()`. Never
   read them in package top-level code, because that code runs at install
@@ -105,8 +106,11 @@ These rules come from real bugs and drift in this package.
 
 - Every new exported function needs tests, and every bug fix needs a
   regression test that fails without the fix.
-- Unit tests must not touch the network. Mock the API with `mockery::stub()`
-  and the helpers in `tests/testthat/helper-mocks.R`.
+- Unit tests must not touch the network. Mock HTTP with
+  `testthat::local_mocked_bindings(send_request = ...)` and
+  `fake_response()` from `tests/testthat/helper-http.R`, not by stubbing
+  httr functions. Use `mockery::stub()` and `tests/testthat/helper-mocks.R`
+  for other internal functions.
 - Tests that need live server responses should use fixtures in
   `tests/testthat/fixtures/`, recorded from a real response.
 - Live API tests do not live in this repo. They were moved to the
@@ -127,8 +131,11 @@ These rules come from real bugs and drift in this package.
 
 ## Versions and releases
 
-- A user-facing change bumps `Version` in `DESCRIPTION` and adds a
-  `NEWS.md` entry in the same PR.
+- A user-facing change adds a `NEWS.md` entry in the same PR, under the
+  `# rsynthbio (development version)` heading at the top (add the heading if
+  it is missing). Do not bump `Version` in `DESCRIPTION`: `main` matches the
+  latest CRAN release, and the version is bumped once, when a release is
+  cut, which also renames that heading.
 - Do not change release workflows, `cran-comments.md` or `CRAN-SUBMISSION`
   unless the task is the release itself. A human merges those PRs.
 - See `.github/RELEASE_PROCESS.md`.

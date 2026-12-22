@@ -102,10 +102,11 @@ plot.verdict_trial_view <- function(x, ...) {
     paste0("<tr>", paste0("<td style='padding:8px;border-bottom:1px solid #ddd'>",
       .verdict_html_escape(c(gsub("_", " ", a$analysis), a$status, notes)), "</td>", collapse = ""), "</tr>")
   }, character(1))
-  client_version <- if (requireNamespace("rsynthbio", quietly = TRUE)) {
-    package <- utils::packageDescription("rsynthbio")
-    list(package = "rsynthbio", version = package$Version, git_commit = package$RemoteSha)
-  } else list(package = "rsynthbio", version = "not installed")
+  package <- utils::packageDescription("rsynthbio")
+  client_version <- list(
+    package = "rsynthbio", version = package$Version,
+    git_commit = package$RemoteSha
+  )
   provenance <- list(local_client = client_version, execution = execution,
     components = lapply(report$components, function(component) component[c("component", "mode", "status", "release", "issues")]))
   summary_html <- paste0("<h2>", .verdict_html_escape(report$request$trial$name), "</h2><p>", .verdict_html_escape(source),

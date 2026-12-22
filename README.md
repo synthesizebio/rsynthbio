@@ -34,7 +34,9 @@ library(rsynthbio)
 # Securely prompt for your token (recommended)
 set_synthesize_token()
 
-# Or store in system keyring for persistence across sessions
+# Or store your token in the system keyring, so it persists across
+# sessions. This needs the optional keyring package, installed once:
+# install.packages("keyring")
 set_synthesize_token(use_keyring = TRUE)
 
 # Load from keyring in future sessions

@@ -1,3 +1,40 @@
+# rsynthbio (development version)
+
+- Every API request now goes through one internal helper, so all endpoints
+  handle headers, timeouts and errors the same way.
+- HTTP errors now have class `synthesize_api_error` and carry `status_code`
+  and `response_body`. Validation errors (400 and 422) from `list_models()`,
+  `get_example_query()` and the status endpoint are now shown readably, as
+  they already were for predictions.
+- Status-check errors name the model query ID, so a run can be recovered,
+  and carry it as `model_query_id`, including for validation errors.
+- Model IDs are now escaped in request URLs, and "." or ".." as an ID
+  is refused, since escaping would leave it free to change the endpoint.
+- Errors from fetching results now read "Download URL request failed ..."
+  instead of "Download URL fetch failed ...", and network errors there read
+  "Download URL request failed due to a network issue ..." instead of
+  "Failed to fetch download URL due to a network issue ...".
+- The missing-API-key error now names both fixes: set
+  `SYNTHESIZE_API_KEY` or call `set_synthesize_token()`.
+- `keyring` moved from Imports to Suggests. It is only needed for
+  `set_synthesize_token(use_keyring = TRUE)` and the other keyring helpers,
+  which already ask you to install it when it is missing.
+- The package Description now covers VERDICT virtual trials and no longer
+  mentions microarray data.
+- VERDICT idempotency keys are now real random UUIDs from `uuid`. Before,
+  they came from R's random-number generator, so `set.seed()` made every run
+  reuse the same key, and making a key moved the user's random stream on.
+  Adds uuid to Imports.
+- `SYNTHESIZE_API_BASE_URL__<MODEL>` now also applies to the
+  `*_condition-on-sample-ids` model variants, as it does for the other
+  variants.
+- Results now have exactly one `sample_id` column for every model. Baseline
+  results no longer duplicate a `sample_id` sent by the server (as
+  `sample_id.1`), and GEM-1 metadata predictions now include one.
+  `sample_id` is always the first column. If your code read `sample_id.1`,
+  read `sample_id` instead; if it selected GEM-1 metadata-prediction columns
+  by position, select them by name.
+
 # rsynthbio 4.3.0
 
 - New `verdict_client()` for Synthesize Bio's VERDICT service: run single
