@@ -4,13 +4,10 @@
 ^AGENTS\.md$
 .github/*
 ^CRAN-SUBMISSION$
-cran-comments.md
 ^LICENSE\.md$
-CONTRIBUTING.md
-assets/*
+^assets$
 ^doc$
 ^Meta$
-.quarto/*
 ^docs-external$
 ^docs-redirect$
 ^scripts$

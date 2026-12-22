@@ -87,3 +87,36 @@ test_that("GEM-2 formatting preserves exact floating-point values in both JSON r
   expect_identical(result$latents$encoded[[1]], values)
   expect_identical(result$classifier_probs$tissue_ontology_id[[1]][[1]], 1/3)
 })
+
+test_that("GEM-2 metadata has exactly one sample_id column", {
+  as_server_json <- function(content) {
+    json <- jsonlite::toJSON(content, auto_unbox = TRUE, null = "null")
+    jsonlite::fromJSON(json, simplifyMatrix = FALSE)
+  }
+  cases <- list(
+    "predict-expression" = "metadata",
+    "predict-metadata" = "predicted_metadata"
+  )
+  for (operation in names(cases)) {
+    field <- cases[[operation]]
+    rows <- lapply(c("s-1", "s-2"), function(id) {
+      row <- list(counts = c(1, 2))
+      row[[field]] <- list(sample_id = id, tissue = "liver")
+      row
+    })
+    content <- as_server_json(list(outputs = rows, gene_order = c("g1", "g2")))
+    result <- rsynthbio:::transform_gem2_output(content, operation)
+    expect_equal(sum(colnames(result$metadata) == "sample_id"), 1)
+    expect_false("sample_id.1" %in% colnames(result$metadata))
+    expect_equal(result$metadata$sample_id, c("s-1", "s-2"))
+
+    rows <- lapply(rows, function(row) {
+      row[[field]]$sample_id <- NULL
+      row
+    })
+    content <- as_server_json(list(outputs = rows, gene_order = c("g1", "g2")))
+    result <- rsynthbio:::transform_gem2_output(content, operation)
+    expect_equal(colnames(result$metadata)[1], "sample_id")
+    expect_equal(result$metadata$sample_id, c("sample_1", "sample_2"))
+  }
+})

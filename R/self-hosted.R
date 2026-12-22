@@ -23,28 +23,6 @@ require_arrow <- function() {
   invisible(TRUE)
 }
 
-#' @title Build Headers for a Self-Hosted Arrow Request (Internal)
-#' @description Requests an Apache Arrow IPC stream and only attaches an
-#' `Authorization` header when an API key is configured, so the client works
-#' against containers that run with authentication disabled.
-#' @return An httr `request` object produced by [httr::add_headers()].
-#' @importFrom httr add_headers
-#' @noRd
-build_arrow_post_headers <- function() {
-  api_key <- Sys.getenv("SYNTHESIZE_API_KEY")
-  if (nzchar(api_key)) {
-    return(add_headers(
-      Accept = ARROW_STREAM_CONTENT_TYPE,
-      `Content-Type` = "application/json",
-      Authorization = paste("Bearer", api_key)
-    ))
-  }
-  add_headers(
-    Accept = ARROW_STREAM_CONTENT_TYPE,
-    `Content-Type` = "application/json"
-  )
-}
-
 #' @title Read an Arrow IPC Stream into a Table (Internal)
 #' @description Parses raw response bytes as an Apache Arrow IPC *stream* (not a
 #' file) and returns an Arrow `Table` so schema-level metadata can be inspected.
@@ -221,36 +199,15 @@ arrow_raw_result <- function(table) {
 #'        schema metadata without applying any transformer.
 #' @return A named list of data.frames, or the raw Arrow result when
 #'         `raw_response = TRUE`.
-#' @importFrom httr POST content status_code timeout
-#' @importFrom jsonlite toJSON
 #' @noRd
 predict_query_self_hosted <- function(query, model_id, api_base_url, raw_response = FALSE) {
   require_arrow()
 
-  url <- paste0(api_base_url, "/api/models/", model_id, "/predict")
-  query_json <- toJSON(query, auto_unbox = TRUE)
-
-  response <- tryCatch(
-    POST(
-      url = url,
-      build_arrow_post_headers(),
-      body = query_json,
-      encode = "json",
-      timeout(SELF_HOSTED_TIMEOUT)
-    ),
-    error = function(e) {
-      stop(paste0("Self-hosted predict request failed due to a network issue: ", e$message))
-    }
+  url <- paste0(api_base_url, "/api/models/", url_escape(model_id), "/predict")
+  raw_bytes <- api_request("POST", url, "Self-hosted predict",
+    body = query, self_hosted = TRUE, accept = ARROW_STREAM_CONTENT_TYPE,
+    parse = "raw", timeout_seconds = SELF_HOSTED_TIMEOUT
   )
-
-  if (status_code(response) >= 400) {
-    stop(paste0(
-      "Self-hosted predict request failed with status ",
-      status_code(response), ": ", content(response, "text")
-    ))
-  }
-
-  raw_bytes <- content(response, as = "raw")
   table <- read_arrow_stream(raw_bytes)
 
   if (isTRUE(raw_response)) {
