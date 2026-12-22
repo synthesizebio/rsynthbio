@@ -8,7 +8,6 @@
 ^assets$
 ^doc$
 ^Meta$
-.gemini/*
 ^docs-external$
 ^docs-redirect$
 ^scripts$
