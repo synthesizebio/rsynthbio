@@ -1,0 +1,19 @@
+---
+title: "Treatment"
+description: "Trial design building blocks."
+---
+
+
+`Treatment` is one component of an arm's regimen. Create one with
+`Treatment$new("durvalumab", role = "study", dose = "1500 mg")` or, more
+usually, through `arm$treatments$add(...)`. Fields: `name`,
+`role`, `timing`, `kind`, `chembl`, `smiles`,
+`name_only`, `dose`, `dose_stated`. At most one of
+`chembl`, `smiles` or `name_only` may be set; otherwise the
+name resolves on review. Change fields with `$edit(...)`; values are
+matched forgivingly and invalid ones raise a `trial_design_error` that
+lists the allowed values.
+
+## Source
+
+Generated from [`R/verdict-trial-design.R`](https://github.com/synthesizebio/rsynthbio/blob/main/R/verdict-trial-design.R) and the package help files in `man/`.

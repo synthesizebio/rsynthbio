@@ -1,0 +1,38 @@
+---
+title: "trial_from_list"
+description: "Build a trial design from a list, a saved file or a Trial Import."
+---
+
+
+This page also documents `load_trial_design`, `trial_from_import`.
+
+`trial_from_list()` builds a `Trial` from a
+`verdict.clinical-design/v1` list (as from `trial$to_list()`).
+`load_trial_design()` reads a design saved with `trial$save(path)`.
+`trial_from_import()` builds one from `client$import_trial(...)`
+output; imported values are suggestions to review, and the import's evidence
+stays in `proposal$metadata`. None of these contact the API.
+
+## Usage
+
+```r
+trial_from_list(design)
+
+load_trial_design(path)
+
+trial_from_import(proposal)
+```
+
+## Arguments
+
+- **`design`**: A clinical-design list.
+- **`path`**: Path to a design JSON file.
+- **`proposal`**: The result of `client$import_trial()` (or its `draft`).
+
+## Returns
+
+A `Trial`.
+
+## Source
+
+Generated from [`R/verdict-trial-design.R`](https://github.com/synthesizebio/rsynthbio/blob/main/R/verdict-trial-design.R) and the package help files in `man/`.

@@ -1,0 +1,35 @@
+---
+title: "trial_vocabulary"
+description: "Allowed values for trial design fields."
+---
+
+
+Every enumerated value a VERDICT trial design (`verdict.clinical-design/v1`)
+accepts. Offline; no API call. Endpoint families come from the release catalog:
+`client$trial_catalog()`.
+
+## Usage
+
+```r
+trial_vocabulary(field = NULL)
+```
+
+## Arguments
+
+- **`field`**: Optional field name (e.g. `"blinding"`) to return only its values.
+
+## Returns
+
+A named list of character vectors, or one character vector when
+  `field` is given. Unknown fields raise an error listing the known ones.
+
+## Examples
+
+```r
+trial_vocabulary()
+trial_vocabulary("blinding")
+```
+
+## Source
+
+Generated from [`R/verdict-trial-design.R`](https://github.com/synthesizebio/rsynthbio/blob/main/R/verdict-trial-design.R) and the package help files in `man/`.

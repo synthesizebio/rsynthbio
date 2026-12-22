@@ -41,12 +41,27 @@
                 ]
               },
               {
+                "group": "VERDICT",
+                "pages": [
+                  "reference/verdict_client",
+                  "reference/Trial",
+                  "reference/TrialSet",
+                  "reference/Treatment",
+                  "reference/trial_from_list",
+                  "reference/load_trial",
+                  "reference/load_trial_result",
+                  "reference/trial_fields",
+                  "reference/trial_vocabulary"
+                ]
+              },
+              {
                 "group": "Constants",
                 "pages": [
                   "reference/API_BASE_URL",
                   "reference/DEFAULT_TIMEOUT",
                   "reference/DEFAULT_POLL_INTERVAL_SECONDS",
-                  "reference/DEFAULT_POLL_TIMEOUT_SECONDS"
+                  "reference/DEFAULT_POLL_TIMEOUT_SECONDS",
+                  "reference/SELF_HOSTED_TIMEOUT"
                 ]
               }
             ]

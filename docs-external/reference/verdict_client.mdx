@@ -1,0 +1,68 @@
+---
+title: "verdict_client"
+description: "Connect to the VERDICT model and trial API."
+---
+
+
+Returns methods for discovery, examples, asynchronous model and workflow
+submission, polling and saved results. Scientific JSON is returned as lists;
+unavailable values and model provenance are preserved. Existing Platform
+functions and their defaults are unchanged. Create a key in VERDICT at
+https://verdict.synthesize.bio/app/api-keys.
+
+## Usage
+
+```r
+verdict_client(
+  api_key = Sys.getenv("VERDICT_API_KEY"),
+  api_base_url = Sys.getenv("VERDICT_API_BASE_URL", "https://verdict.synthesize.bio"),
+  timeout = 60
+)
+```
+
+## Arguments
+
+- **`api_key`**: VERDICT key, or the VERDICT_API_KEY environment variable.
+- **`api_base_url`**: HTTPS origin, or VERDICT_API_BASE_URL.
+- **`timeout`**: HTTP timeout in seconds.
+
+## Returns
+
+A list of methods: models(), example(model, operation),
+  predict(model, operation, input, idempotency_key, release), run(id),
+  result(id), workflows(), submit_workflow(input, idempotency_key),
+  and wait(id, timeout, interval). Supply a stable idempotency key when retrying
+  submissions. wait() returns terminal failures as well as successful runs.
+
+## Details
+
+High-level methods: run_trial(input, idempotency_key, timeout = 3600,
+  poll_interval = 5) submits a live workflow and waits for a displayable report.
+  Reuse the same key for retries; use a new key for intentional new inference.
+  No local cache or automatic file writes occur. wait_for_trial(id, timeout,
+  poll_interval) waits for an existing run without submitting. get_trial_result(id)
+  fetches a completed report once without polling. Reports expose summary,
+  biology, efficacy, safety, raw, run_id, ui_url, and save_json(path).
+  A verdict_trial_timeout error retains run_id; resume with wait_for_trial.
+  A verdict_trial_run_error retains run_id and status if a terminal run has no report.
+  import_trial(nct_id = NULL, document = NULL, timeout = 210) proposes a trial
+  draft from exactly one NCT ID or local PDF/DOCX/TXT file (up to 5 MiB).
+  It returns draft and metadata with field evidence and review flags; it never
+  submits an analysis. Streamed extraction errors raise verdict_api_error even
+  with HTTP 200. Retrying performs fresh extraction, not run recovery.
+
+  Trial designs (`verdict.clinical-design/v1`; see `Trial`):
+  trial_catalog() returns endpoint families and release evidence;
+  trial_schema() returns the request schema as OpenAPI 3.1;
+  prepare_trial_design(design, idempotency_key = NULL) resolves names and checks
+  every analysis without running anything, returning issues, entities,
+  assumptions, availability and the reviewFingerprint;
+  run_trial_design(design, review_fingerprint, idempotency_key) executes a
+  reviewed design and returns the run receipt (id, status). Send the same design
+  and key to both. Design keys start with a letter or digit and use only
+  letters, digits, '_', '.', ':' or '-' (at most 200 characters). A design may
+  be a list or a `Trial`.
+
+## Source
+
+Generated from [`R/verdict.R`](https://github.com/synthesizebio/rsynthbio/blob/main/R/verdict.R) and the package help files in `man/`.

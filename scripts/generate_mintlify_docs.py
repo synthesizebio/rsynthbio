@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import tempfile
 from pathlib import Path
 
 
@@ -69,11 +70,25 @@ REFERENCE_GROUPS = {
         "has_synthesize_token",
         "clear_synthesize_token",
     ],
+    "VERDICT": [
+        "verdict_client",
+        "Trial",
+        "TrialSet",
+        "Treatment",
+        "trial_from_list",
+        "trial_from_import",
+        "load_trial_design",
+        "load_trial",
+        "load_trial_result",
+        "trial_fields",
+        "trial_vocabulary",
+    ],
     "Constants": [
         "API_BASE_URL",
         "DEFAULT_TIMEOUT",
         "DEFAULT_POLL_INTERVAL_SECONDS",
         "DEFAULT_POLL_TIMEOUT_SECONDS",
+        "SELF_HOSTED_TIMEOUT",
     ],
 }
 
@@ -135,10 +150,13 @@ def replace_links(text: str) -> str:
 
 
 def replace_note_blocks(text: str) -> str:
-    pattern = re.compile(r"^> \*\*Note:\*\* (.+)$", re.MULTILINE)
+    """Turn a `> **Note:**` blockquote, one line or several, into <Note>."""
+    pattern = re.compile(r"^> \*\*Note:\*\* (.+(?:\n>.*)*)$", re.MULTILINE)
 
     def repl(match: re.Match[str]) -> str:
-        return f"<Note>\n  {match.group(1).strip()}\n</Note>"
+        lines = [re.sub(r"^>\s?", "", line).strip() for line in match.group(1).splitlines()]
+        body = "\n".join(f"  {line}" for line in lines if line)
+        return f"<Note>\n{body}\n</Note>"
 
     return re.sub(pattern, repl, text)
 
@@ -258,13 +276,37 @@ def convert_item_block(block: str) -> str:
     return "\n".join(lines)
 
 
+def convert_describe_block(block: str) -> str:
+    """Turn a \\describe block's named items into a bullet list."""
+    lines = []
+    for term, description in extract_items(block, named=True):
+        term = re.sub(r"\s+", " ", latex_to_markdown(term))
+        description = re.sub(r"\s+", " ", latex_to_markdown(description))
+        lines.append(f"- {term}: {description}")
+    return "\n".join(lines)
+
+
+def extract_sections(text: str) -> list[tuple[str, str]]:
+    """Return the (title, markdown body) of each \\section in an Rd file."""
+    sections: list[tuple[str, str]] = []
+    token = r"\section{"
+    index = text.find(token)
+    while index != -1:
+        title, body_index = read_balanced(text, index + len(token) - 1)
+        body, end = read_balanced(text, body_index)
+        sections.append((latex_to_markdown(title), latex_to_markdown(body)))
+        index = text.find(token, end)
+    return sections
+
+
 def latex_to_markdown(text: str) -> str:
     text = normalize_newlines(text).strip()
     if not text:
         return ""
     text = replace_href(text)
     text = replace_command(text, "dontrun", lambda content: latex_to_markdown(content))
-    text = replace_command(text, "code", lambda content: f"`{latex_to_markdown(content)}`")
+    # \code{\link{x}} would otherwise come out as ``x``.
+    text = replace_command(text, "code", lambda content: f"`{latex_to_markdown(content).strip('`')}`")
     text = replace_command(text, "link", lambda content: f"`{latex_to_markdown(content)}`")
     text = replace_command(text, "pkg", lambda content: f"`{latex_to_markdown(content)}`")
     text = replace_command(text, "env", lambda content: f"`{latex_to_markdown(content)}`")
@@ -274,6 +316,7 @@ def latex_to_markdown(text: str) -> str:
     text = replace_command(text, "strong", lambda content: f"**{latex_to_markdown(content)}**")
     text = replace_command(text, "emph", lambda content: f"*{latex_to_markdown(content)}*")
     text = replace_command(text, "url", lambda content: latex_to_markdown(content))
+    text = replace_command(text, "describe", convert_describe_block)
     text = replace_command(text, "itemize", convert_item_block)
     text = replace_command(text, "enumerate", convert_item_block)
     text = text.replace(r"\cr", "\n")
@@ -299,29 +342,65 @@ def exported_symbols() -> list[str]:
     return exports
 
 
-def symbol_doc(symbol: str) -> dict[str, object]:
-    raw = read_text(ROOT / "man" / f"{symbol}.Rd")
+def help_topics() -> dict[str, str]:
+    """Map each documented name to its help topic, the man/ file it lives in.
+
+    roxygen can document several functions on one page (@rdname), so a name
+    is not always its own file: load_trial_design is in trial_from_list.Rd.
+    """
+    topics = {}
+    for path in sorted((ROOT / "man").glob("*.Rd")):
+        for alias in re.findall(r"\\alias\{([^}]+)\}", read_text(path)):
+            topics[alias] = path.stem
+    return topics
+
+
+def check_exports(exports: list[str], topics: dict[str, str]) -> None:
+    """Stop, before any file is written, if an export can't be placed."""
+    grouped = {symbol for symbols in REFERENCE_GROUPS.values() for symbol in symbols}
+    problems = [f"{symbol}: no help page in man/; run devtools::document()" for symbol in exports if symbol not in topics]
+    problems += [
+        f"{symbol}: not in REFERENCE_GROUPS in scripts/generate_mintlify_docs.py; add it to a group"
+        for symbol in exports
+        if symbol not in grouped
+    ]
+    if problems:
+        raise SystemExit("Cannot generate docs-external/:\n" + "\n".join(problems))
+
+
+def symbol_doc(symbol: str, topic: str) -> dict[str, object]:
+    raw = read_text(ROOT / "man" / f"{topic}.Rd")
     source_match = re.search(r"Please edit documentation in ([^\n]+)", raw)
     source_path = source_match.group(1).strip() if source_match else "R/"
     title = latex_to_markdown(extract_macro(raw, "title")) or symbol
     usage = latex_to_markdown(extract_macro(raw, "usage"))
     description = latex_to_markdown(extract_macro(raw, "description"))
     value = latex_to_markdown(extract_macro(raw, "value"))
+    details = latex_to_markdown(extract_macro(raw, "details"))
+    sections = extract_sections(raw)
     examples = latex_to_markdown(extract_macro(raw, "examples"))
     arguments = parse_arguments(extract_macro(raw, "arguments"))
     return {
         "symbol": symbol,
+        "topic": topic,
         "title": title,
         "usage": usage,
         "description": description,
         "value": value,
+        "details": details,
+        "sections": sections,
         "examples": examples,
         "arguments": arguments,
         "source_path": source_path,
     }
 
 
-def build_docs_json(symbols: list[str]) -> dict[str, object]:
+def group_topics(group_symbols: list[str], topics: dict[str, str]) -> list[str]:
+    """The group's help topics in order, each once, for the exported symbols."""
+    return list(dict.fromkeys(topics[symbol] for symbol in group_symbols if symbol in topics))
+
+
+def build_docs_json(symbols: list[str], topics: dict[str, str]) -> dict[str, object]:
     pages: list[object] = [
         "index",
         "installation",
@@ -343,7 +422,10 @@ def build_docs_json(symbols: list[str]) -> dict[str, object]:
                 *[
                     {
                         "group": group_name,
-                        "pages": [f"reference/{symbol}" for symbol in group_symbols if symbol in symbols],
+                        "pages": [
+                            f"reference/{topic}"
+                            for topic in group_topics([s for s in group_symbols if s in symbols], topics)
+                        ],
                     }
                     for group_name, group_symbols in REFERENCE_GROUPS.items()
                 ],
@@ -494,21 +576,25 @@ def build_reference_index(docs: dict[str, dict[str, object]]) -> str:
                 continue
             title = str(docs[symbol]["title"])
             description = str(docs[symbol]["description"]).splitlines()[0]
-            lines.append(f'- [`{symbol}`]({REPO_PREFIX}/reference/{symbol}) — {title}. {description}')
+            topic = docs[symbol]["topic"]
+            lines.append(f'- [`{symbol}`]({REPO_PREFIX}/reference/{topic}) — {title}. {description}')
         lines.append("")
     return "\n".join(lines).strip() + "\n"
 
 
-def build_reference_page(doc: dict[str, object]) -> str:
+def build_reference_page(doc: dict[str, object], symbols: list[str]) -> str:
     lines = [
         frontmatter(
-            str(doc["symbol"]),
+            str(doc["topic"]),
             f'{doc["title"]}.',
         ),
         "",
-        str(doc["description"]),
-        "",
     ]
+    others = [symbol for symbol in symbols if symbol != doc["topic"]]
+    if others:
+        names = ", ".join(f"`{symbol}`" for symbol in others)
+        lines.extend([f"This page also documents {names}.", ""])
+    lines.extend([str(doc["description"]), ""])
     if doc["usage"]:
         lines.extend(
             [
@@ -528,6 +614,10 @@ def build_reference_page(doc: dict[str, object]) -> str:
         lines.append("")
     if doc["value"]:
         lines.extend(["## Returns", "", str(doc["value"]), ""])
+    if doc["details"]:
+        lines.extend(["## Details", "", str(doc["details"]), ""])
+    for title, body in doc["sections"]:
+        lines.extend([f"## {title}", "", body, ""])
     if doc["examples"]:
         lines.extend(["## Examples", "", "```r", str(doc["examples"]), "```", ""])
     lines.extend(
@@ -555,19 +645,18 @@ def build_license_page() -> str:
 """
 
 
-def regenerate_docs() -> None:
-    if OUTPUT_DIR.exists():
-        shutil.rmtree(OUTPUT_DIR)
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
+def write_docs(out: Path) -> None:
+    """Write every docs-external page into `out`."""
     exports = exported_symbols()
-    docs = {symbol: symbol_doc(symbol) for symbol in exports}
+    topics = help_topics()
+    check_exports(exports, topics)
+    docs = {symbol: symbol_doc(symbol, topics[symbol]) for symbol in exports}
 
-    write_text(OUTPUT_DIR / "docs.json", json.dumps(build_docs_json(exports), indent=2))
-    write_text(OUTPUT_DIR / "index.mdx", build_index_page())
-    write_text(OUTPUT_DIR / "installation.mdx", build_installation_page())
-    write_text(OUTPUT_DIR / "reference.mdx", build_reference_index(docs))
-    write_text(OUTPUT_DIR / "license.mdx", build_license_page())
+    write_text(out / "docs.json", json.dumps(build_docs_json(exports, topics), indent=2))
+    write_text(out / "index.mdx", build_index_page())
+    write_text(out / "installation.mdx", build_installation_page())
+    write_text(out / "reference.mdx", build_reference_index(docs))
+    write_text(out / "license.mdx", build_license_page())
 
     for page in VIGNETTE_PAGES:
         content = convert_vignette(
@@ -576,10 +665,41 @@ def regenerate_docs() -> None:
             description=page["description"],
             remove_sections=page["remove_sections"],
         )
-        write_text(page["target"], content)
+        write_text(out / page["target"].relative_to(OUTPUT_DIR), content)
 
-    for symbol, doc in docs.items():
-        write_text(OUTPUT_DIR / "reference" / f"{symbol}.mdx", build_reference_page(doc))
+    by_topic: dict[str, list[str]] = {}
+    for symbol in exports:
+        by_topic.setdefault(topics[symbol], []).append(symbol)
+    for topic, symbols in by_topic.items():
+        doc = docs[symbols[0]]
+        write_text(out / "reference" / f"{topic}.mdx", build_reference_page(doc, symbols))
+
+
+def regenerate_docs() -> None:
+    """Rebuild docs-external/ in a temporary folder, then swap it in.
+
+    Building elsewhere first means an error leaves the existing docs alone,
+    rather than an empty or half-written folder. The old docs are moved aside,
+    not deleted, until the new ones are in place, and moved back if that fails.
+    """
+    build_dir = Path(tempfile.mkdtemp(prefix=".docs-external-", dir=ROOT))
+    try:
+        write_docs(build_dir)
+        backup_dir = build_dir.with_name(f"{build_dir.name}-old")
+        had_docs = OUTPUT_DIR.exists()
+        if had_docs:
+            OUTPUT_DIR.rename(backup_dir)
+        try:
+            build_dir.rename(OUTPUT_DIR)
+        except BaseException:
+            if had_docs:
+                backup_dir.rename(OUTPUT_DIR)
+            raise
+        if had_docs:
+            shutil.rmtree(backup_dir)
+    finally:
+        if build_dir.exists():
+            shutil.rmtree(build_dir)
 
 
 if __name__ == "__main__":

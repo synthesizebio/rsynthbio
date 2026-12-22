@@ -1,0 +1,24 @@
+---
+title: "TrialSet"
+description: "Run trial variations together."
+---
+
+
+A `TrialSet` holds named `Trial` variants, usually made with
+`trial$vary(...)`. `$review(client)` reviews every variant without
+running anything and returns a data frame of readiness. `$run(client,
+idempotency_prefix)` submits every variant first and then waits for all of
+them; each variant's key is `"<prefix>:<label>"`, so rerunning with the
+same prefix recovers the same runs. It returns a
+`verdict_trial_set_result` with `results` (one trial result per
+variant) and `table` (one row per variant: status and headline
+estimates).
+
+## Details
+
+Other methods: `TrialSet$new()`, `$add(label, trial)`,
+`$get(label)`, `$labels()`, `$count()`, `$list()`.
+
+## Source
+
+Generated from [`R/verdict-trial-design.R`](https://github.com/synthesizebio/rsynthbio/blob/main/R/verdict-trial-design.R) and the package help files in `man/`.
