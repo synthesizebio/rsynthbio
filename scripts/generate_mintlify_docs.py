@@ -276,6 +276,29 @@ def convert_item_block(block: str) -> str:
     return "\n".join(lines)
 
 
+def convert_describe_block(block: str) -> str:
+    """Turn a \\describe block's named items into a bullet list."""
+    lines = []
+    for term, description in extract_items(block, named=True):
+        term = re.sub(r"\s+", " ", latex_to_markdown(term))
+        description = re.sub(r"\s+", " ", latex_to_markdown(description))
+        lines.append(f"- {term}: {description}")
+    return "\n".join(lines)
+
+
+def extract_sections(text: str) -> list[tuple[str, str]]:
+    """Return the (title, markdown body) of each \\section in an Rd file."""
+    sections: list[tuple[str, str]] = []
+    token = r"\section{"
+    index = text.find(token)
+    while index != -1:
+        title, body_index = read_balanced(text, index + len(token) - 1)
+        body, end = read_balanced(text, body_index)
+        sections.append((latex_to_markdown(title), latex_to_markdown(body)))
+        index = text.find(token, end)
+    return sections
+
+
 def latex_to_markdown(text: str) -> str:
     text = normalize_newlines(text).strip()
     if not text:
@@ -293,6 +316,7 @@ def latex_to_markdown(text: str) -> str:
     text = replace_command(text, "strong", lambda content: f"**{latex_to_markdown(content)}**")
     text = replace_command(text, "emph", lambda content: f"*{latex_to_markdown(content)}*")
     text = replace_command(text, "url", lambda content: latex_to_markdown(content))
+    text = replace_command(text, "describe", convert_describe_block)
     text = replace_command(text, "itemize", convert_item_block)
     text = replace_command(text, "enumerate", convert_item_block)
     text = text.replace(r"\cr", "\n")
@@ -352,6 +376,8 @@ def symbol_doc(symbol: str, topic: str) -> dict[str, object]:
     usage = latex_to_markdown(extract_macro(raw, "usage"))
     description = latex_to_markdown(extract_macro(raw, "description"))
     value = latex_to_markdown(extract_macro(raw, "value"))
+    details = latex_to_markdown(extract_macro(raw, "details"))
+    sections = extract_sections(raw)
     examples = latex_to_markdown(extract_macro(raw, "examples"))
     arguments = parse_arguments(extract_macro(raw, "arguments"))
     return {
@@ -361,6 +387,8 @@ def symbol_doc(symbol: str, topic: str) -> dict[str, object]:
         "usage": usage,
         "description": description,
         "value": value,
+        "details": details,
+        "sections": sections,
         "examples": examples,
         "arguments": arguments,
         "source_path": source_path,
@@ -586,6 +614,10 @@ def build_reference_page(doc: dict[str, object], symbols: list[str]) -> str:
         lines.append("")
     if doc["value"]:
         lines.extend(["## Returns", "", str(doc["value"]), ""])
+    if doc["details"]:
+        lines.extend(["## Details", "", str(doc["details"]), ""])
+    for title, body in doc["sections"]:
+        lines.extend([f"## {title}", "", body, ""])
     if doc["examples"]:
         lines.extend(["## Examples", "", "```r", str(doc["examples"]), "```", ""])
     lines.extend(
@@ -647,14 +679,24 @@ def regenerate_docs() -> None:
     """Rebuild docs-external/ in a temporary folder, then swap it in.
 
     Building elsewhere first means an error leaves the existing docs alone,
-    rather than an empty or half-written folder.
+    rather than an empty or half-written folder. The old docs are moved aside,
+    not deleted, until the new ones are in place, and moved back if that fails.
     """
     build_dir = Path(tempfile.mkdtemp(prefix=".docs-external-", dir=ROOT))
     try:
         write_docs(build_dir)
-        if OUTPUT_DIR.exists():
-            shutil.rmtree(OUTPUT_DIR)
-        build_dir.rename(OUTPUT_DIR)
+        backup_dir = build_dir.with_name(f"{build_dir.name}-old")
+        had_docs = OUTPUT_DIR.exists()
+        if had_docs:
+            OUTPUT_DIR.rename(backup_dir)
+        try:
+            build_dir.rename(OUTPUT_DIR)
+        except BaseException:
+            if had_docs:
+                backup_dir.rename(OUTPUT_DIR)
+            raise
+        if had_docs:
+            shutil.rmtree(backup_dir)
     finally:
         if build_dir.exists():
             shutil.rmtree(build_dir)
