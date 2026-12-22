@@ -91,7 +91,7 @@ query$inputs <- list(
 result <- predict_query(query, model_id = "gem-1-bulk_predict-metadata")
 
 # Access the predictions
-print(result$outputs$metadata)
+print(result$metadata)
 ```
 
 ## Query Parameters
@@ -119,7 +119,12 @@ query$seed <- 123
 
 ## Understanding the Results
 
-The results from metadata prediction include several components:
+`predict_query()` returns a list of data frames. Each has one row per input sample, in the order you sent them:
+
+- `metadata`: Predicted value of each metadata field
+- `classifier_probs`: For each categorical metadata field, the probability of each possible value
+- `latents`: Biological, technical, and perturbation latent vectors
+- `expression`: Expression counts the model generates for each sample
 
 ### Predicted Metadata
 
@@ -127,12 +132,12 @@ The `metadata` data frame contains the predicted values for each sample:
 
 ```r
 # View predicted metadata
-head(result$outputs$metadata)
+head(result$metadata)
 
 # Access specific predictions
-result$outputs$metadata$cell_type_ontology_id
-result$outputs$metadata$tissue_ontology_id
-result$outputs$metadata$disease_ontology_id
+result$metadata$cell_type_ontology_id
+result$metadata$tissue_ontology_id
+result$metadata$disease_ontology_id
 ```
 
 ### Classifier Probabilities
@@ -140,13 +145,11 @@ result$outputs$metadata$disease_ontology_id
 For categorical metadata fields, the model returns probability distributions over all possible values. These are useful for understanding prediction confidence:
 
 ```r
-# If probabilities are included in the output
-# Access cell type probabilities for first sample
-# The exact structure depends on the API response format
+# One row per sample, one column per possible cell type
+cell_type_probs <- result$classifier_probs$cell_type_ontology_id
 
-# Example: viewing top predicted cell types
-cell_type_probs <- result$outputs$classifier_probs$cell_type[[1]]
-head(sort(cell_type_probs, decreasing = TRUE))
+# Top predicted cell types for the first sample
+head(sort(unlist(cell_type_probs[1, ]), decreasing = TRUE))
 ```
 
 ### Latent Representations
@@ -154,9 +157,9 @@ head(sort(cell_type_probs, decreasing = TRUE))
 The model also returns latent vectors that capture biological, technical, and perturbation characteristics:
 
 ```r
-# Access latent representations (if returned)
-biological_latents <- result$outputs$latents$biological
-technical_latents <- result$outputs$latents$technical
+# One entry per sample
+biological_latents <- result$latents$biological
+technical_latents <- result$latents$technical
 ```
 
 ## Use Cases
@@ -179,7 +182,7 @@ query$inputs <- lapply(1:ncol(unlabeled_counts), function(i) {
 result <- predict_query(query, model_id = "gem-1-bulk_predict-metadata")
 
 # Combine with sample IDs
-annotations <- result$outputs$metadata
+annotations <- result$metadata
 annotations$sample_id <- colnames(unlabeled_counts)
 ```
 
@@ -190,7 +193,7 @@ Validate existing sample labels against predicted metadata:
 ```r
 # Compare predicted vs. provided labels
 provided_labels <- c("UBERON:0002107", "UBERON:0002107", "UBERON:0000955", "UBERON:0000955")
-predicted_labels <- result$outputs$metadata$tissue_ontology_id
+predicted_labels <- result$metadata$tissue_ontology_id
 
 # Identify potential mismatches
 mismatches <- which(provided_labels != predicted_labels)
@@ -209,7 +212,7 @@ Use `get_example_query()` to see the expected structure.
 
 ### Gene Order
 
-Ensure your counts are in the same gene order expected by the model. The gene order should match what the baseline model expects—you can retrieve this from any prediction result's `gene_order` field.
+Ensure your counts are in the same gene order expected by the model. The gene order should match what the baseline model expects—you can retrieve it from the column names of a baseline prediction's `expression` data frame: `colnames(result$expression)`.
 
 ### Non-Negative Counts
 

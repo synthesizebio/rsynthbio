@@ -237,4 +237,4 @@ Use `get_example_query()` to see the expected structure and ensure your counts v
 
 ### Gene Order
 
-Ensure your reference counts are in the same gene order expected by the model. The response includes a `gene_order` field that specifies the expected order.
+Ensure your reference counts are in the same gene order expected by the model. The column names of the result's `expression` data frame give the expected order: `colnames(result$expression)`.
